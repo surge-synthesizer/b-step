@@ -456,15 +456,7 @@ const char *APPDEF_Bar::get_help_url(int id)
         return "";
     }
 }
-juce::Array<APPDEF_Bar::IDS> APPDEF_Bar::get_copyable_parameter_list()
-{
-    juce::Array<IDS> list;
-
-    list.add(I_PLAY_REVERSE);
-    list.add(I_PLAY_RANDOM);
-
-    return list;
-}
+juce::Array<APPDEF_Bar::IDS> APPDEF_Bar::get_copyable_parameter_list() { RETURN_FULL_LIST; }
 juce::Array<APPDEF_Bar::IDS> APPDEF_Bar::get_project_parameter_list() { RETURN_FULL_LIST; }
 juce::Array<APPDEF_Bar::IDS> APPDEF_Bar::get_automation_parameter_list() { RETURN_FULL_LIST; }
 

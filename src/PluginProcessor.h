@@ -56,7 +56,7 @@ class GstepAudioProcessor : public ProcessorUserData,
 #ifdef USE_PLUGIN_PROCESS_BLOCK
     friend class VSTClockProcessor;
     std::unique_ptr<VSTClockProcessor> _clock;
-    juce::AudioFormatWriter::ThreadedWriter *volatile _active_writer;
+    juce::AudioFormatWriter::ThreadedWriter *volatile _active_writer{nullptr};
     std::unique_ptr<juce::AudioFormatReader> _active_sample_playback;
 
   public:
@@ -78,9 +78,9 @@ class GstepAudioProcessor : public ProcessorUserData,
         _sample_started = false;
         _active_sample_playback = std::unique_ptr<juce::AudioFormatReader>(active_reader_);
     }
-    std::uint64_t _sample_playback_position;
-    std::uint64_t _sample_playback_length;
-    bool _sample_started;
+    std::uint64_t _sample_playback_position{0};
+    std::uint64_t _sample_playback_length{0};
+    bool _sample_started{false};
     std::uint64_t get_sample_playback_position() const { return _sample_playback_position; }
     std::uint64_t get_sample_playback_length() const { return _sample_playback_length; }
     void start_playback()
@@ -105,12 +105,12 @@ class GstepAudioProcessor : public ProcessorUserData,
     void on_vst_pos_jumped(std::int64_t pos_);
     void on_vst_loop_pos_jumped(std::int64_t pos_);
     void on_vst_continue(std::int64_t pos_);
-    int _current_vst_samples_delay;
-    int _current_sample_rate;
+    int _current_vst_samples_delay{0};
+    int _current_sample_rate{0};
 
   public:
     juce::MidiMessage sensing_message;
-    int last_sensing;
+    int last_sensing{0};
     std::unique_ptr<SensingTimer> sensing_timer;
 #endif // USE_PLUGIN_PROCESS_BLOCK
 

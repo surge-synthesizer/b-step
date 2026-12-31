@@ -5,6 +5,7 @@ target_sources(bstep-tests PRIVATE
     main.cpp
     paths.cpp
     plugin.cpp
+    standalone.cpp
     ${BSTEP_SOURCES}
 )
 

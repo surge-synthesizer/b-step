@@ -21,12 +21,12 @@
 #include "App.h"
 #include "UIEditorToolbar.h"
 
-class AppInstanceStore;
+struct AppInstanceStore;
 class AudioPlayer;
 class AudioRecorder;
 class UiNotificationAnimation;
 
-class PresetItem;
+struct PresetItem;
 
 enum VIEW_TYPE
 {

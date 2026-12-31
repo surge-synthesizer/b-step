@@ -24,7 +24,7 @@
 #include "CoreLaunchpad.h"
 #include "MIDIIO.h"
 
-#include "version.h"
+#include <sst/plugininfra/version_information.h>
 
 #include "MIDILearn.h"
 
@@ -1164,7 +1164,7 @@ class VSTClockProcessor
     bool _wasPlaying;
     bool _was_over_zero;
     float _last_speed_factor;
-    std::uint64_t _stop_positon;
+    std::int64_t _stop_positon;
 
   public:
     void generate_clock_callbacks(const juce::AudioPlayHead::CurrentPositionInfo &lastPosInfo,
@@ -1854,7 +1854,8 @@ GstepAudioProcessor::GstepAudioProcessor()
         _app_instance_store.wrapperType = std::string("CLAP");
     }
 
-    OUT_LOG(juce::String("B-STep Startup -  ") + BStep::Build::FullVersionStr);
+    OUT_LOG(juce::String("B-STep Startup -  ") +
+            sst::plugininfra::VersionInformation::project_version_and_hash);
     if (wrapperType == wrapperType_Standalone)
         bstepIsStandalone = true;
     else

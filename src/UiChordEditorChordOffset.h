@@ -22,7 +22,7 @@
 
 class ModelBase;
 class UiLabel;
-class AppInstanceStore;
+struct AppInstanceStore;
 
 class UiChordEditorChordOffset : public juce::Component
 {

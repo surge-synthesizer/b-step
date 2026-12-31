@@ -25,7 +25,7 @@
 // ************************************************************************************************
 // ************************************************************************************************
 // ************************************************************************************************
-class AppInstanceStore;
+struct AppInstanceStore;
 class MONO_Controller;
 
 struct Controllers
@@ -165,7 +165,7 @@ class GstepAudioProcessor;
 class GstepAudioProcessorEditor;
 class MIDIInToControllerMap;
 class Sequencer;
-class Pattern;
+struct Pattern;
 class Launchpad;
 class EditorConfig;
 class MidiIOHandler;
@@ -178,10 +178,10 @@ struct Bar;
 class BarCopyClipboard;
 
 // STYLE
-class ColorTheme;
-class AppStyle;
+struct ColorTheme;
+struct AppStyle;
 
-class DoYouKnow;
+struct DoYouKnow;
 class UiLookAndFeel;
 
 class AudioPlayer;

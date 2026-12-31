@@ -22,7 +22,7 @@
 
 #include "UI_MoveEvent2ChildsComponent.h"
 
-class AppInstanceStore;
+struct AppInstanceStore;
 class GstepAudioProcessorEditor;
 
 class UiLabel;

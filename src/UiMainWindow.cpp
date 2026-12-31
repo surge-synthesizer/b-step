@@ -304,10 +304,8 @@ bool GstepAudioProcessorEditor::keyPressed(const juce::KeyPress &key_,
     else if (key_.getTextDescription() == "ctrl + +" || key_.getTextDescription() == "ctrl + =" ||
              key_.getTextDescription() == "ctrl + shift + +")
     {
-        int desktop_width =
-            juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->userArea.getWidth();
-        int desktop_height =
-            juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->userArea.getHeight();
+        int desktop_width = get_desktop_area().getWidth();
+        int desktop_height = get_desktop_area().getHeight();
 
         int w = getWidth();
         int h = getHeight();

@@ -542,23 +542,17 @@ int UiLookAndFeel::getAlertBoxWindowFlags()
 
 int UiLookAndFeel::getAlertWindowButtonHeight()
 {
-    return int(
-        1.f / 900 *
-        juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->userArea.getHeight() * 30);
+    return int(1.f / 900 * get_desktop_area().getHeight() * 30);
 }
 
 juce::Font UiLookAndFeel::getAlertWindowMessageFont()
 {
-    return defaultFont.withHeight(
-        1.f / 900 *
-        juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->userArea.getHeight() * 20);
+    return defaultFont.withHeight(1.f / 900 * get_desktop_area().getHeight() * 20);
 }
 
 juce::Font UiLookAndFeel::getAlertWindowFont()
 {
-    return defaultFont.withHeight((
-        1.f / 900 *
-        juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->userArea.getHeight() * 17));
+    return defaultFont.withHeight((1.f / 900 * get_desktop_area().getHeight() * 17));
 }
 
 //==============================================================================
@@ -899,7 +893,7 @@ void UiLookAndFeel::getIdealPopupMenuItemSize(const juce::String &text, const bo
 
         idealHeight = standardMenuItemHeight > 0 ? standardMenuItemHeight
                                                  : juce::roundToInt(font.getHeight() * 1.3f);
-        idealWidth = font.getStringWidth(text) + idealHeight * 2;
+        idealWidth = juce::GlyphArrangement::getStringWidthInt(font, text) + idealHeight * 2;
     }
 }
 
@@ -1064,7 +1058,8 @@ juce::Font UiLookAndFeel::getMenuBarFont(juce::MenuBarComponent &menuBar, int /*
 int UiLookAndFeel::getMenuBarItemWidth(juce::MenuBarComponent &menuBar, int itemIndex,
                                        const juce::String &itemText)
 {
-    return getMenuBarFont(menuBar, itemIndex, itemText).getStringWidth(itemText) +
+    return juce::GlyphArrangement::getStringWidthInt(getMenuBarFont(menuBar, itemIndex, itemText),
+                                                     itemText) +
            menuBar.getHeight();
 }
 
@@ -1649,7 +1644,7 @@ void UiLookAndFeel::drawDocumentWindowTitleBar(juce::DocumentWindow &window, juc
     juce::Font font = defaultFont.withHeight(h * 0.65f);
     g.setFont(font);
 
-    int textW = font.getStringWidth(window.getName());
+    int textW = juce::GlyphArrangement::getStringWidthInt(font, window.getName());
     int iconW = 0;
     int iconH = 0;
 
@@ -1819,11 +1814,6 @@ void UiLookAndFeel::positionDocumentWindowButtons(juce::DocumentWindow &, int ti
 int UiLookAndFeel::getDefaultMenuBarHeight() { return 24; }
 
 //==============================================================================
-juce::DropShadower *UiLookAndFeel::createDropShadowerForComponent(juce::Component *)
-{
-    return new juce::DropShadower(
-        juce::DropShadow(juce::Colours::black.withAlpha(0.4f), 10, juce::Point<int>(0, 2)));
-}
 
 //==============================================================================
 void UiLookAndFeel::drawStretchableLayoutResizerBar(juce::Graphics &g, int w, int h,
@@ -1870,9 +1860,11 @@ void UiLookAndFeel::drawGroupComponentOutline(juce::Graphics &g, int width, int 
     cs = juce::jmin(cs, w * 0.5f, h * 0.5f);
     const float cs2 = 2.0f * cs;
 
-    float textW = text.isEmpty() ? 0
-                                 : juce::jlimit(0.0f, juce::jmax(0.0f, w - cs2 - textEdgeGap * 2),
-                                                f.getStringWidth(text) + textEdgeGap * 2.0f);
+    float textW =
+        text.isEmpty()
+            ? 0
+            : juce::jlimit(0.0f, juce::jmax(0.0f, w - cs2 - textEdgeGap * 2),
+                           juce::GlyphArrangement::getStringWidthInt(f, text) + textEdgeGap * 2.0f);
     float textX = cs + textEdgeGap;
 
     if (position.testFlags(juce::Justification::horizontallyCentred))
@@ -1917,7 +1909,8 @@ int UiLookAndFeel::getTabButtonSpaceAroundImage() { return 4; }
 
 int UiLookAndFeel::getTabButtonBestWidth(juce::TabBarButton &button, int tabDepth)
 {
-    int width = juce::Font(tabDepth * 0.6f).getStringWidth(button.getButtonText().trim()) +
+    int width = juce::GlyphArrangement::getStringWidthInt(juce::Font(tabDepth * 0.6f),
+                                                          button.getButtonText().trim()) +
                 getTabButtonOverlap(tabDepth) * 2;
 
     if (juce::Component *const extraComponent = button.getExtraComponent())
@@ -2241,37 +2234,6 @@ void UiLookAndFeel::drawTableHeaderBackground(juce::Graphics &g, juce::TableHead
         g.fillRect(header.getColumnPosition(i).removeFromRight(1));
 }
 
-void UiLookAndFeel::drawTableHeaderColumn(juce::Graphics &g, const juce::String &columnName,
-                                          int /*columnId*/, int width, int height, bool isMouseOver,
-                                          bool isMouseDown, int columnFlags)
-{
-    if (isMouseDown)
-        g.fillAll(juce::Colour(0x8899aadd));
-    else if (isMouseOver)
-        g.fillAll(juce::Colour(0x5599aadd));
-
-    juce::Rectangle<int> area(width, height);
-    area.reduce(4, 0);
-
-    if ((columnFlags & (juce::TableHeaderComponent::sortedForwards |
-                        juce::TableHeaderComponent::sortedBackwards)) != 0)
-    {
-        juce::Path sortArrow;
-        sortArrow.addTriangle(
-            0.0f, 0.0f, 0.5f,
-            (columnFlags & juce::TableHeaderComponent::sortedForwards) != 0 ? -0.8f : 0.8f, 1.0f,
-            0.0f);
-
-        g.setColour(juce::Colour(0x99000000));
-        g.fillPath(sortArrow, sortArrow.getTransformToScaleToFit(
-                                  area.removeFromRight(height / 2).reduced(2).toFloat(), true));
-    }
-
-    g.setColour(juce::Colours::black);
-    g.setFont(juce::Font(height * 0.5f, juce::Font::bold));
-    g.drawFittedText(columnName, area, juce::Justification::centredLeft, 1);
-}
-
 //==============================================================================
 void UiLookAndFeel::drawLasso(juce::Graphics &g, juce::Component &lassoComp)
 {
@@ -2405,72 +2367,6 @@ juce::AttributedString UiLookAndFeel::createFileChooserHeaderText(const juce::St
     s.append(instructions, juce::Font(14.0f), colour);
 
     return s;
-}
-
-void UiLookAndFeel::drawFileBrowserRow(juce::Graphics &g, int width, int height,
-                                       const juce::String &filename, juce::Image *icon,
-                                       const juce::String &fileSizeDescription,
-                                       const juce::String &fileTimeDescription,
-                                       const bool isDirectory, const bool isItemSelected,
-                                       const int /*itemIndex*/,
-                                       juce::DirectoryContentsDisplayComponent &dcc)
-{
-    juce::Component *const fileListComp = dynamic_cast<juce::Component *>(&dcc);
-
-    if (isItemSelected)
-        g.fillAll(fileListComp != nullptr
-                      ? fileListComp->findColour(
-                            juce::DirectoryContentsDisplayComponent::highlightColourId)
-                      : findColour(juce::DirectoryContentsDisplayComponent::highlightColourId));
-
-    const int x = 32;
-    g.setColour(juce::Colours::black);
-
-    if (icon != nullptr && icon->isValid())
-    {
-        g.drawImageWithin(
-            *icon, 2, 2, x - 4, height - 4,
-            juce::RectanglePlacement::centred | juce::RectanglePlacement::onlyReduceInSize, false);
-    }
-    else
-    {
-        if (const juce::Drawable *d =
-                isDirectory ? getDefaultFolderImage() : getDefaultDocumentFileImage())
-            d->drawWithin(g, juce::Rectangle<float>(2.0f, 2.0f, x - 4.0f, height - 4.0f),
-                          juce::RectanglePlacement::centred |
-                              juce::RectanglePlacement::onlyReduceInSize,
-                          1.0f);
-    }
-
-    g.setColour(
-        fileListComp != nullptr
-            ? fileListComp->findColour(juce::DirectoryContentsDisplayComponent::textColourId)
-            : findColour(juce::DirectoryContentsDisplayComponent::textColourId));
-    g.setFont(height * 0.7f);
-
-    if (width > 450 && !isDirectory)
-    {
-        const int sizeX = juce::roundToInt(width * 0.7f);
-        const int dateX = juce::roundToInt(width * 0.8f);
-
-        g.drawFittedText(filename, x, 0, sizeX - x, height, juce::Justification::centredLeft, 1);
-
-        g.setFont(height * 0.5f);
-        g.setColour(juce::Colours::darkgrey);
-
-        if (!isDirectory)
-        {
-            g.drawFittedText(fileSizeDescription, sizeX, 0, dateX - sizeX - 8, height,
-                             juce::Justification::centredRight, 1);
-
-            g.drawFittedText(fileTimeDescription, dateX, 0, width - 8 - dateX, height,
-                             juce::Justification::centredRight, 1);
-        }
-    }
-    else
-    {
-        g.drawFittedText(filename, x, 0, width - x, height, juce::Justification::centredLeft, 1);
-    }
 }
 
 juce::Button *UiLookAndFeel::createFileBrowserGoUpButton()

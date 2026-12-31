@@ -21,7 +21,7 @@
 #include "App.h"
 #include "UIEditorToolbar.h"
 #include <juce_gui_extra/juce_gui_extra.h>
-class AppInstanceStore;
+struct AppInstanceStore;
 
 class UiEditorAppStyler : public UiEditor,
                           public juce::Timer,

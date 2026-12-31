@@ -57,8 +57,7 @@ void UiEditor::center_relative_and_make_visible(juce::Component *const parent_, 
     }
     else
     {
-        std::uint16_t desktop_height =
-            juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->userArea.getHeight();
+        std::uint16_t desktop_height = get_desktop_area().getHeight();
         scale = 1.f / APPDEF_UIUserData::WINDOW_HEIGHT_DESIGN * desktop_height;
         addToDesktop();
     }
@@ -89,7 +88,7 @@ void UiEditor::center_relative_and_make_visible(juce::Component *const parent_, 
         }
 
 #ifdef IS_MOBILE_APP
-        // enterModalState(true);
+    // enterModalState(true);
 #else
     if (parent_)
         parent_->addChildComponent(this);

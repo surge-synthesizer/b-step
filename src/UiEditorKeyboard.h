@@ -22,7 +22,7 @@
 #include "UIEditorToolbar.h"
 #include <juce_audio_utils/juce_audio_utils.h>
 
-class AppInstanceStore;
+struct AppInstanceStore;
 
 class UiEditorKeyboard : public UiEditor
 {

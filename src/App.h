@@ -24,7 +24,7 @@
 // --------------------------------------------------------------------------------------------
 
 // PRE
-class AppInstanceStore;
+struct AppInstanceStore;
 
 // This exists in AppInstanceStore.cpp
 extern int bstepIsStandalone;
@@ -51,7 +51,7 @@ extern int bstepIsStandalone;
 // --------------------------------------------------------------------------------------------
 
 // float
-#define B_STEP_VERSION 2.1
+#define B_STEP_VERSION 2.2
 #define B_STEP_MINOR_VERSION 0
 
 // VERSIONING (deprecated)
@@ -133,6 +133,13 @@ extern int bstepIsStandalone;
 #define PLATFORM_B_FOLDER userDocumentsDirectory
 #define APP_ROOT_FOLDER "/b-step"
 #endif
+
+inline static juce::Rectangle<int> get_desktop_area()
+{
+    const auto *display = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay();
+    // there is none when headless
+    return display ? display->userArea : juce::Rectangle<int>(1440, 900);
+}
 
 inline static juce::File get_app_folder(const juce::String &sub_dirs_ = "")
 {
@@ -417,7 +424,7 @@ struct GLOBAL_VALUE_HOLDER : public juce::DeletedAtShutdown
     AppInstanceStore *_app_instance_store;
 #endif
 
-    juce_DeclareSingleton(GLOBAL_VALUE_HOLDER, false) private : GLOBAL_VALUE_HOLDER();
+  juce_DeclareSingleton(GLOBAL_VALUE_HOLDER, false) private : GLOBAL_VALUE_HOLDER();
     ~GLOBAL_VALUE_HOLDER();
 
     // --------------------------------------------------------------------------------------------

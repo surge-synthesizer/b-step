@@ -115,7 +115,7 @@ convert_to_array(const juce::OwnedArray<MONO_Controller> &owned_array_)
     }
     array.minimiseStorageOverheads();
 
-    return std::move(array);
+    return array;
 }
 
 UiLookAndFeel *init_lock_and_feel_hack()

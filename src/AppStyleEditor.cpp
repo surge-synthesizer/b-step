@@ -677,7 +677,7 @@ void UiEditorAppStyler::buttonClicked(juce::Button *buttonThatWasClicked)
         int to_index = _app_instance_store->color_theme->color_list.size();
         juce::Range<int> range(0, to_index);
         bool some_colours_left = true;
-        int i;
+        int i = 0;
         juce::Random rand(juce::Time::currentTimeMillis());
         while (some_colours_left)
         {

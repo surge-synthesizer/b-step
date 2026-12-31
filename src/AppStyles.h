@@ -109,7 +109,7 @@ struct ColorTheme
     const juce::String get_color_list() const;
 
   private:
-    friend class AppInstanceStore;
+    friend struct AppInstanceStore;
     ColorTheme();
 
   public:

@@ -30,13 +30,14 @@ class UiEditor : public juce::ResizableWindow
     virtual void on_save_clicked() {}
 
   public:
+    // juce hides these from windows in debug builds
+    using juce::Component::addAndMakeVisible;
+    using juce::Component::addChildComponent;
+
     virtual void on_close_clicked() {}
 
   private:
-    void closeButtonPressed()
-    { /*override only in standaline*/
-        on_close_clicked();
-    }
+    void closeButtonPressed() { /*override only in standaline*/ on_close_clicked(); }
 
     friend class AnimateMove;
     volatile bool animate_lock;

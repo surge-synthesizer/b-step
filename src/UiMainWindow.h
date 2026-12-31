@@ -117,6 +117,7 @@ class GstepAudioProcessorEditor : public juce::AudioProcessorEditor,
     float height_propertion() const { return 1.f / APPDEF_UIUserData::WINDOW_HEIGHT * getHeight(); }
 
   private:
+    using juce::Component::keyPressed;
     bool keyPressed(const juce::KeyPress &key_, juce::Component *originatingComponent_) override;
     void mouseDown(const juce::MouseEvent &e_) override;
 

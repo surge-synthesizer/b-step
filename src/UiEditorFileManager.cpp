@@ -178,7 +178,7 @@ void UiEditorFileManager::on_close_clicked()
         FILEMANAGER_PTR = nullptr;
 }
 
-class PresetItem;
+struct PresetItem;
 static void add_folder_create_options(PresetItem *const parent_, const juce::File &folder_,
                                       const char *file_extension, int file_color_);
 static void fill_folder_view(PresetItem *const parent_, const juce::File &folder_,
@@ -714,7 +714,7 @@ struct PresetItem : public juce::TreeViewItem,
 
             SHOW_CUSTOM_NOTIFICATION("IS LOADING", 2);
 
-            startThread(1);
+            startThread(juce::Thread::Priority::low);
         }
 
         ~UpdateServerFileStructure() {}
@@ -1539,7 +1539,7 @@ struct PresetItem : public juce::TreeViewItem,
         DownloadExecuter *executer = new DownloadExecuter(this, start_new_thread);
         if (start_new_thread)
         {
-            executer->startThread(1);
+            executer->startThread(juce::Thread::Priority::low);
         }
         else
         {

@@ -35,10 +35,10 @@ struct DoYouKnow : public juce::DeletedAtShutdown
 
         USE_VST_INSTEAD_OF_AU
     };
-    juce_DeclareSingleton(DoYouKnow, false) private :
+  juce_DeclareSingleton(DoYouKnow, false) private :
 
-        // TODO EXPORT TO FILE
-        juce::Array<MESSAGES> dont_show_agains;
+      // TODO EXPORT TO FILE
+      juce::Array<MESSAGES> dont_show_agains;
     bool never_show_a_message;
 
     struct CharPair

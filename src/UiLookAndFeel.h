@@ -27,6 +27,12 @@
 class UiLookAndFeel : public juce::LookAndFeel_V2, public juce::DeletedAtShutdown
 {
   public:
+    // the layout is drawn around juce 7 text sizes
+    juce::TypefaceMetricsKind getDefaultMetricsKind() const override
+    {
+        return juce::TypefaceMetricsKind::legacy;
+    }
+
     juce::Font defaultFont;
 
     UiLookAndFeel();
@@ -114,12 +120,6 @@ class UiLookAndFeel : public juce::LookAndFeel_V2, public juce::DeletedAtShutdow
 
     juce::AttributedString createFileChooserHeaderText(const juce::String &title,
                                                        const juce::String &instructions) override;
-
-    void drawFileBrowserRow(juce::Graphics &, int width, int height, const juce::String &filename,
-                            juce::Image *icon, const juce::String &fileSizeDescription,
-                            const juce::String &fileTimeDescription, bool isDirectory,
-                            bool isItemSelected, int itemIndex,
-                            juce::DirectoryContentsDisplayComponent &); // override;
 
     juce::Button *createFileBrowserGoUpButton() override;
 
@@ -240,7 +240,6 @@ class UiLookAndFeel : public juce::LookAndFeel_V2, public juce::DeletedAtShutdow
                                        bool positionTitleBarButtonsOnLeft) override;
 
     //==============================================================================
-    juce::DropShadower *createDropShadowerForComponent(juce::Component *); // override;
 
     //==============================================================================
     void drawStretchableLayoutResizerBar(juce::Graphics &, int w, int h, bool isVerticalBar,
@@ -280,10 +279,6 @@ class UiLookAndFeel : public juce::LookAndFeel_V2, public juce::DeletedAtShutdow
 
     //==============================================================================
     void drawTableHeaderBackground(juce::Graphics &, juce::TableHeaderComponent &) override;
-
-    void drawTableHeaderColumn(juce::Graphics &, const juce::String &columnName, int columnId,
-                               int width, int height, bool isMouseOver, bool isMouseDown,
-                               int columnFlags); // override;
 
     //==============================================================================
     void paintToolbarBackground(juce::Graphics &, int width, int height, juce::Toolbar &) override;

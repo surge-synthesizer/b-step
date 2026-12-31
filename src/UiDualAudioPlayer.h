@@ -47,7 +47,7 @@ class UiDualAudioMessageListener : public juce::Slider::Listener
     JUCE_LEAK_DETECTOR(UiDualAudioMessageListener)
 };
 
-class AppInstanceStore;
+struct AppInstanceStore;
 
 class UiDualAudioMessage : public UiEditor,
                            public juce::Button::Listener,

@@ -25,7 +25,7 @@
 // ************************************************************************************************
 class MONO_Controller;
 class ModelBase;
-class AppStyle;
+struct AppStyle;
 class UIBase
 {
     friend class ModelBase;

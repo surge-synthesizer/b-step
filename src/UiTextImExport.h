@@ -34,7 +34,7 @@ class UiTextImExportListener
 
   private:
     virtual bool on_ok() = 0;
-    virtual void on_chancel(){};
+    virtual void on_chancel() {};
 
   protected:
     UiTextImExportListener(const juce::String &title_, const juce::String &default_text_,

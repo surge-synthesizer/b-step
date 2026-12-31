@@ -163,12 +163,12 @@ void MIDIInToControllerHandler::remove_listener(MONO_Controller *const listener_
 {
     _receivers.removeFirstMatchingValue(listener_);
 }
-void MIDIInToControllerHandler::get_new_feedback(juce::Array<juce::MidiMessage *> &messages_)
+void MIDIInToControllerHandler::get_new_feedback(juce::Array<juce::MidiMessage> &messages_)
 {
     refresh_feedback_from_last_listener();
     if (_is_feedback_new)
     {
-        messages_.add(&feed_back);
+        messages_.add(feed_back);
         _is_feedback_new = false;
     }
 }
@@ -313,6 +313,7 @@ class LearningHistory
 // ************************************************************************************************
 void MIDIInToControllerMap::process(const juce::MidiMessage &message_)
 {
+    const juce::ScopedLock locked(_lock);
     if (_is_in_learning_mode)
         process_learn(message_);
     else
@@ -320,7 +321,7 @@ void MIDIInToControllerMap::process(const juce::MidiMessage &message_)
 }
 void MIDIInToControllerMap::process_learn(const juce::MidiMessage &message_)
 {
-    if (_learning_controller)
+    if (MONO_Controller *const learning_controller = _learning_controller)
     {
         // MESSAGE TYPE
         int message_type;
@@ -342,18 +343,18 @@ void MIDIInToControllerMap::process_learn(const juce::MidiMessage &message_)
         switch (learn_mode)
         {
         case _1_1:
-            clean_for_mode_1_1(_learning_controller, handler);
+            clean_for_mode_1_1(learning_controller, handler);
             break;
         case _1_N:
-            clean_for_mode_1_N(_learning_controller, handler);
+            clean_for_mode_1_N(learning_controller, handler);
             break;
         case _N_1:
-            clean_for_mode_N_1(_learning_controller, handler);
+            clean_for_mode_N_1(learning_controller, handler);
             break;
         case _N_N:
             break;
         }
-        register_controller2handler(_learning_controller, handler);
+        register_controller2handler(learning_controller, handler);
     }
 }
 void MIDIInToControllerMap::register_controller2handler(MONO_Controller *const controller_,
@@ -500,6 +501,9 @@ void MIDIInToControllerMap::process_in(const juce::MidiMessage &message_)
         ;
     else if (message_.isSysEx())
     {
+        if (message_.getSysExDataSize() < SYSEX_PACKAGE_SIZE)
+            return;
+
         // sysex bulk extraktor
         if (message_.getSysExDataSize() > SYSEX_PACKAGE_SIZE)
         {
@@ -544,6 +548,7 @@ void MIDIInToControllerMap::process_in(const juce::MidiMessage &message_)
 void MIDIInToControllerMap::remove_handler_for(const MONO_Controller *const controller_,
                                                const MIDIInToControllerHandler &handler_)
 {
+    const juce::ScopedLock locked(_lock);
     if (controller_)
     {
         MIDIInToControllerHandler *handler;
@@ -563,11 +568,13 @@ void MIDIInToControllerMap::remove_handler_for(const MONO_Controller *const cont
 }
 void MIDIInToControllerMap::remove_all()
 {
+    const juce::ScopedLock locked(_lock);
     clean_history();
     clean_handlers();
 }
 void MIDIInToControllerMap::force_feedback_refresh()
 {
+    const juce::ScopedLock locked(_lock);
     MIDIInToControllerHandler *handler;
     for (int i = 0; i != midi2controller_handlers.size(); ++i)
     {
@@ -575,8 +582,9 @@ void MIDIInToControllerMap::force_feedback_refresh()
         handler->force_feedback_refresh();
     }
 }
-void MIDIInToControllerMap::get_feedback_messages(juce::Array<juce::MidiMessage *> &messages_) const
+void MIDIInToControllerMap::get_feedback_messages(juce::Array<juce::MidiMessage> &messages_) const
 {
+    const juce::ScopedLock locked(_lock);
     MIDIInToControllerHandler *handler;
     for (int i = 0; i != midi2controller_handlers.size(); ++i)
     {
@@ -584,36 +592,30 @@ void MIDIInToControllerMap::get_feedback_messages(juce::Array<juce::MidiMessage 
         handler->get_new_feedback(messages_);
     }
 }
-juce::Array<const MIDIInToControllerHandler *>
-MIDIInToControllerMap::get_registerd_handlers2controller(
+std::vector<MIDIInToControllerHandler> MIDIInToControllerMap::get_registerd_handlers2controller(
     const MONO_Controller *const controller_) const
 {
-    juce::Array<const MIDIInToControllerHandler *> handlers;
-    const MIDIInToControllerHandler *handler;
-    for (int i = 0; i != midi2controller_handlers.size(); ++i)
+    const juce::ScopedLock locked(_lock);
+    std::vector<MIDIInToControllerHandler> handlers;
+    for (const MIDIInToControllerHandler *const handler : midi2controller_handlers)
     {
-        handler = midi2controller_handlers.getUnchecked(i);
         if (handler->is_controller_listen_to_you(controller_))
-        {
-            handlers.add(handler);
-        }
+            handlers.push_back(*handler);
     }
 
     return handlers;
 }
-juce::Array<const MIDIInToControllerHandler *>
+std::vector<MIDIInToControllerHandler>
 MIDIInToControllerMap::get_registerd_handlers_for_learning_controller() const
 {
-    juce::Array<const MIDIInToControllerHandler *> handlers;
-    if (_learning_controller)
-    {
-        return get_registerd_handlers2controller(_learning_controller);
-    }
+    if (const MONO_Controller *const learning_controller = _learning_controller)
+        return get_registerd_handlers2controller(learning_controller);
 
-    return handlers;
+    return {};
 }
 std::int8_t MIDIInToControllerMap::get_last_learned_cc_type(MONO_Controller *const controller_)
 {
+    const juce::ScopedLock locked(_lock);
     std::int8_t cc_type = -1;
     const LearningHistory *history;
     const MIDIInToControllerHandler *handler;
@@ -641,43 +643,37 @@ void MIDIInToControllerMap::export_midi_mappings_to(juce::XmlElement &xml_) cons
     juce::XmlElement *cc2controller_element = nullptr;
     juce::Array<MONO_Controller *> controllers = _app_instance_store->midi_mappable_controllers;
     const MONO_Controller *controller;
-    juce::Array<const MIDIInToControllerHandler *> handlers;
-    const MIDIInToControllerHandler *handler;
     juce::String type;
     for (int i = 0; i != controllers.size(); ++i)
     {
         controller = controllers.getUnchecked(i);
         if (controller)
         {
-            handlers = get_registerd_handlers2controller(controller);
-            if (handlers.size())
+            const auto handlers = get_registerd_handlers2controller(controller);
+            if (!handlers.empty())
             {
                 PodParameterBase *param = controller->get_parameter();
                 if (param)
                 {
                     controller_element = xml_.createNewChildElement(param->get_param_short_ident());
-                    for (int i = 0; i != handlers.size(); ++i)
+                    for (std::size_t i = 0; i != handlers.size(); ++i)
                     {
-                        handler = handlers.getUnchecked(i);
-                        if (handler)
-                        {
-                            if (handler->_midi_message_type ==
-                                MIDIInToControllerHandler::LISTEN_TO_CONTROLLER)
-                                type = "CC";
-                            else if (handler->_midi_message_type ==
-                                     MIDIInToControllerHandler::LISTEN_TO_NOTES)
-                                type = "Note";
-                            else
-                                type = "B2B";
+                        const MIDIInToControllerHandler &handler = handlers[i];
+                        if (handler._midi_message_type ==
+                            MIDIInToControllerHandler::LISTEN_TO_CONTROLLER)
+                            type = "CC";
+                        else if (handler._midi_message_type ==
+                                 MIDIInToControllerHandler::LISTEN_TO_NOTES)
+                            type = "Note";
+                        else
+                            type = "B2B";
 
-                            cc2controller_element =
-                                controller_element->createNewChildElement(assign + juce::String(i));
-                            cc2controller_element->setAttribute("Channel",
-                                                                handler->_listen_on_channel);
-                            cc2controller_element->setAttribute("Type", type);
-                            cc2controller_element->setAttribute("Number",
-                                                                handler->_midi_controller_type);
-                        }
+                        cc2controller_element = controller_element->createNewChildElement(
+                            assign + juce::String((int)i));
+                        cc2controller_element->setAttribute("Channel", handler._listen_on_channel);
+                        cc2controller_element->setAttribute("Type", type);
+                        cc2controller_element->setAttribute("Number",
+                                                            handler._midi_controller_type);
                     }
                 }
             }
@@ -686,8 +682,8 @@ void MIDIInToControllerMap::export_midi_mappings_to(juce::XmlElement &xml_) cons
 }
 void MIDIInToControllerMap::import_midi_mappings_from(const juce::XmlElement &xml_)
 {
-    clean_history();
-    clean_handlers();
+    // read it all first, to not hold up the audio thread
+    std::vector<std::pair<MONO_Controller *, MIDIInToControllerHandler>> mappings;
 
     juce::XmlElement *controller_element = nullptr;
     juce::XmlElement *cc2controller_element = nullptr;
@@ -729,8 +725,8 @@ void MIDIInToControllerMap::import_midi_mappings_from(const juce::XmlElement &xm
                             type = MIDIInToControllerHandler::LISTEN_TO_REMOTE_SYSEX;
                         }
 
-                        register_controller2handler(
-                            controller, MIDIInToControllerHandler(type, number, channel));
+                        mappings.emplace_back(controller,
+                                              MIDIInToControllerHandler(type, number, channel));
 
                         cc2controller_element = cc2controller_element->getNextElement();
                     }
@@ -742,6 +738,12 @@ void MIDIInToControllerMap::import_midi_mappings_from(const juce::XmlElement &xm
 
         controller_element = controller_element->getNextElement();
     }
+
+    const juce::ScopedLock locked(_lock);
+    clean_history();
+    clean_handlers();
+    for (const auto &[mapped_controller, handler] : mappings)
+        register_controller2handler(mapped_controller, handler);
 }
 void MIDIInToControllerMap::clean_history()
 {

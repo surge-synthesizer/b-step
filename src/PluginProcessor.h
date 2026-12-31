@@ -45,6 +45,7 @@ class GstepAudioProcessor : public ProcessorUserData,
                             public clap_juce_extensions::clap_properties
 {
     juce::MidiBuffer *_current_buffer;
+    juce::MidiBuffer _incoming_messages;
 
   public:
     AppInstanceStore _app_instance_store;

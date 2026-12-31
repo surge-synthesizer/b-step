@@ -2,6 +2,7 @@ juce_add_console_app(bstep-tests PRODUCT_NAME "bstep-tests")
 
 target_sources(bstep-tests PRIVATE
     editor.cpp
+    hosting.cpp
     main.cpp
     paths.cpp
     plugin.cpp

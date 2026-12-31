@@ -997,25 +997,16 @@ class MessageProcessor : public Ticker,
         {
             if (_app_instance_store->midi_io_handler.midi_learn_out.is_open())
             {
-                juce::Array<juce::MidiMessage *> messages_to_send;
+                juce::Array<juce::MidiMessage> messages_to_send;
                 _app_instance_store->midi_in_map.get_feedback_messages(messages_to_send);
 
                 // TODO get all sysex messages and make a bulk message from.
                 // send this bulk
-                juce::Array<juce::MidiMessage *> sysex_messages;
-                juce::MidiMessage *message;
                 // standard messages
-                for (int i = 0; i != messages_to_send.size(); ++i)
+                for (const juce::MidiMessage &message : messages_to_send)
                 {
-                    message = messages_to_send.getUnchecked(i);
-                    if (message->isSysEx())
-                    {
-                        sysex_messages.add(message);
-                    }
-                    else
-                    {
-                        _midi_io_handler.midi_learn_out.send_message(*message);
-                    }
+                    if (!message.isSysEx())
+                        _midi_io_handler.midi_learn_out.send_message(message);
                 }
 
                 // sysex bulk
@@ -1412,11 +1403,16 @@ void GstepAudioProcessor::processBlock(juce::AudioSampleBuffer &buffer_,
             MidiIOHandler &midi_io_handler = _app_instance_store.midi_io_handler;
             if (!midi_messages_.isEmpty())
             {
-                juce::MidiBuffer::Iterator iter(midi_messages_);
-                juce::MidiMessage in_message;
-                int ignored;
-                while (iter.getNextEvent(in_message, ignored))
+                // handling them adds to the output
+                _incoming_messages.clear();
+                _incoming_messages.swapWith(midi_messages_);
+
+                const int last_samples_delay = _current_vst_samples_delay;
+                for (const auto event : _incoming_messages)
                 {
+                    const juce::MidiMessage in_message = event.getMessage();
+                    _current_vst_samples_delay = event.samplePosition;
+
                     // MIDI FORWARD, THRU
                     _message_processor->process(in_message);
 
@@ -1433,7 +1429,7 @@ void GstepAudioProcessor::processBlock(juce::AudioSampleBuffer &buffer_,
                         if (_app_instance_store.launchpad_2.channel_in == in_message.getChannel())
                             midi_io_handler.pad_2_in.process(in_message);
                 }
-                midi_messages_.clear();
+                _current_vst_samples_delay = last_samples_delay;
             }
 
             // OUTPUT HANDLING

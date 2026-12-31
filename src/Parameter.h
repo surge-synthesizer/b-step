@@ -18,6 +18,8 @@
 #ifndef PARAMETER_INCLUDED
 #define PARAMETER_INCLUDED
 
+#include <atomic>
+
 #include "App.h"
 #include "AppInstanceStore.h"
 
@@ -33,10 +35,9 @@ class PodParameterBase
 
     // PROPERTY REFERENCES
   protected:
-    pod_type _value;
+    std::atomic<pod_type> _value;
     const pod_type MIN;
     const pod_type MAX;
-    juce::String _string_value;
 
     const pod_type DEFAULT;
 
@@ -54,10 +55,7 @@ class PodParameterBase
     {
         if (value_ >= MIN)
             if (value_ <= MAX)
-            {
                 _value = value_;
-                _string_value = juce::String(_value);
-            }
     }
 
   public:
@@ -114,43 +112,43 @@ class PodParameterBase
 
     // ASSIGNMENT MATH
 
-    inline pod_type &operator+=(pod_type value_)
+    inline pod_type operator+=(pod_type value_)
     {
         try_set_value(_value + value_);
         return _value;
     }
 
-    inline pod_type &operator-=(pod_type value_)
+    inline pod_type operator-=(pod_type value_)
     {
         try_set_value(_value - value_);
         return _value;
     }
 
-    inline pod_type &operator*=(pod_type value_)
+    inline pod_type operator*=(pod_type value_)
     {
         try_set_value(_value * value_);
         return _value;
     }
 
-    inline pod_type &operator/=(pod_type value_)
+    inline pod_type operator/=(pod_type value_)
     {
         try_set_value(_value / value_);
         return _value;
     }
 
-    inline pod_type &operator%=(pod_type value_)
+    inline pod_type operator%=(pod_type value_)
     {
         try_set_value(_value % value_);
         return _value;
     }
 
-    inline pod_type &operator++(pod_type)
+    inline pod_type operator++(pod_type)
     {
         try_set_value(_value + 1);
         return _value;
     }
 
-    inline pod_type &operator--(pod_type)
+    inline pod_type operator--(pod_type)
     {
         try_set_value(_value - 1);
         return _value;
@@ -233,8 +231,6 @@ class PodParameterBase
         }
         return in_percent();
     }
-
-    inline const juce::String &as_string() const { return _string_value; }
 
     inline unsigned int num_steps() const { return MAX + 1 - MIN; }
 

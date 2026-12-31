@@ -254,7 +254,7 @@ struct Chord
     void import_from_1_2_snapshot(const juce::XmlElement &xml);
 
   private:
-    friend class ChordSet;
+    friend struct ChordSet;
     Chord(std::uint8_t chordset_id_, std::uint8_t chord_id_);
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(Chord)

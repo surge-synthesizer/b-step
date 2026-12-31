@@ -24,7 +24,7 @@
 // --------------------------------------------------------------------------------------------
 
 // PRE
-class AppInstanceStore;
+struct AppInstanceStore;
 
 // This exists in AppInstanceStore.cpp
 extern int bstepIsStandalone;
@@ -51,7 +51,7 @@ extern int bstepIsStandalone;
 // --------------------------------------------------------------------------------------------
 
 // float
-#define B_STEP_VERSION 2.1
+#define B_STEP_VERSION 2.2
 #define B_STEP_MINOR_VERSION 0
 
 // VERSIONING (deprecated)

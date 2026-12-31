@@ -26,7 +26,7 @@ class UiEditorMidiLearn;
 class UiEditorChords;
 class UiEditorAbout;
 class UiEditorSettings;
-class MultidragSource;
+struct MultidragSource;
 class UiEditorClipboard;
 class UiEditorSetup;
 class UiEditorAppStyler;

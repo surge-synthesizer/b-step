@@ -45,8 +45,8 @@ struct MIDIMessageWithDuration
 // ************************************************************************************************
 struct Chord;
 struct Bar;
-class Barstring;
-class Step;
+struct Barstring;
+struct Step;
 class BarGroupProcessor;
 class Sequencer
 {

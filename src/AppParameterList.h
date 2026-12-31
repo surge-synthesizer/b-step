@@ -167,9 +167,8 @@ struct APPDEF_ProcessorUserData
         PLAYBACK_MODE_MONOPHON,
         PLAYBACK_MODE_MONOPHON_RETRIGGER,
         PLAYBACK_MODE_MONOPHON_EXPAND_LAST,
-
-        SPEED_DEVISOR = 2
     };
+    static constexpr int SPEED_DEVISOR = 2;
 
     static const char *const class_name;
     static const char *parameter_name(int id);
@@ -183,7 +182,7 @@ struct APPDEF_ProcessorUserData
 
     /// INTERNAL TYPEDEFS
   private:
-    friend class ProcessorUserData;
+    friend struct ProcessorUserData;
     typedef PodParameter<25, 120, 400, I_BPM, APPDEF_ProcessorUserData> bpm_t;
     typedef PodParameter<false, false, true, I_IS_MUTE, APPDEF_ProcessorUserData> is_mute_t;
     typedef PodParameter<SPEED_DOUBLE, SPEED_NORMAL, SPEED_HALF, I_SPEED, APPDEF_ProcessorUserData>
@@ -243,7 +242,7 @@ struct APPDEF_MIDIUserData
 
     /// INTERNAL TYPEDEFS
   private:
-    friend class MIDIUserData;
+    friend struct MIDIUserData;
     typedef PodParameter<1, 1, 16, I_CHANNEL_OUT, APPDEF_MIDIUserData> channel_out_t;
     typedef PodParameter<1, 1, 16, I_CHANNEL_IN, APPDEF_MIDIUserData> channel_in_t;
     typedef PodParameter<1, 1, 16, I_CHANNEL_OUT_2, APPDEF_MIDIUserData> channel_out_group_2_t;
@@ -318,7 +317,7 @@ struct APPDEF_Pattern
 
     /// INTERNAL TYPEDEFS
   private:
-    friend class Pattern;
+    friend struct Pattern;
     typedef PodParameter<-3, 0, 3, I_OCTAVE_OFFSET, APPDEF_Pattern> octave_offset_t;
     typedef PodParameter<0, 7, 11, I_NOTE_OFFSET, APPDEF_Pattern> note_offset_t;
     typedef PodParameter<0, 0, 4, I_CHORD_TYPE, APPDEF_Pattern> chord_type_t;
@@ -464,7 +463,7 @@ struct APPDEF_Bar
 
     /// INTERNAL TYPEDEFS
   private:
-    friend class Bar;
+    friend struct Bar;
     typedef PodParameter<1, 1, 8, I_BAR_REPEATS, APPDEF_Bar> repeats_t;
     typedef PodParameter<-2, 0, 2, I_OCTAVE_OFFSET, APPDEF_Bar> octave_offset_t;
     typedef PodParameter<0, 3, 5, I_CHORD_ID, APPDEF_Bar> chord_id_t;
@@ -512,7 +511,7 @@ struct APPDEF_BarCCSet
 
     /// INTERNAL TYPEDEFS
   private:
-    friend class BarCCSet;
+    friend struct BarCCSet;
     typedef PodParameter<0, 7, 127, I_CC_TYPE, APPDEF_BarCCSet> cc_type_t;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(APPDEF_BarCCSet)
@@ -581,7 +580,7 @@ struct APPDEF_BarStep
 
     /// INTERNAL TYPEDEFS
   private:
-    friend class BarStep;
+    friend struct BarStep;
     typedef PodParameter<0, 127, 127, I_VELOCITY, APPDEF_BarStep> velocity_t;
     typedef PodParameter<1, 11, 26, I_DURATION, APPDEF_BarStep> duration_t;
     typedef PodParameter<false, false, true, I_SKIP, APPDEF_BarStep> skip_t;
@@ -649,7 +648,7 @@ struct APPDEF_BarStepCCVals
 
     /// INTERNAL TYPEDEFS
   private:
-    friend class BarStepCCVals;
+    friend struct BarStepCCVals;
     typedef PodParameter<0, 0, 127, I_CC_VAL, APPDEF_BarStepCCVals> value_t;
     typedef PodParameter<false, false, true, I_CC_ENABLE, APPDEF_BarStepCCVals> enable_t;
 
@@ -684,7 +683,7 @@ struct APPDEF_Barstring
 
     /// INTERNAL TYPEDEFS
   private:
-    friend class Barstring;
+    friend struct Barstring;
     typedef PodParameter<-2, 0, 2, I_OCTAVE_OFFSET, APPDEF_Barstring> octave_offset_t;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(APPDEF_Barstring)
@@ -718,7 +717,7 @@ struct APPDEF_Step
 
     /// INTERNAL TYPEDEFS
   private:
-    friend class Step;
+    friend struct Step;
     typedef PodParameter<false, true, true, I_IS_MUTE, APPDEF_Step> is_mute_t;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(APPDEF_Step)
@@ -776,7 +775,7 @@ struct APPDEF_UIBarClipboardSettings
 
     /// INTERNAL TYPEDEFS
   private:
-    friend class UIBarClipboardSettings;
+    friend struct UIBarClipboardSettings;
     typedef PodParameter<false, true, true, I_COPY_STEPS, APPDEF_UIBarClipboardSettings>
         is_copy_steps_t;
     typedef PodParameter<false, true, true, I_COPY_STRING_OCTAVE, APPDEF_UIBarClipboardSettings>
@@ -833,19 +832,9 @@ struct APPDEF_UIUserData
         LIST_SIZE
     };
 
-    enum OTHER
-    {
-        WINDOW_WIDTH = 1280,
-        WINDOW_HEIGHT = 768,
-
-        WINDOW_WIDTH_DESIGN = 1600,
-        WINDOW_HEIGHT_DESIGN = 900,
-
-        SUM_COLUMNS = 13,
-
-        SHOW_CHORDS = 0,
-        SHOW_DRUMS = 1
-    };
+    static constexpr int WINDOW_WIDTH = 1280, WINDOW_HEIGHT = 768, WINDOW_WIDTH_DESIGN = 1600,
+                         WINDOW_HEIGHT_DESIGN = 900, SUM_COLUMNS = 13, SHOW_CHORDS = 0,
+                         SHOW_DRUMS = 1;
 
     static const char *const class_name;
     static const char *parameter_name(int id);
@@ -859,7 +848,7 @@ struct APPDEF_UIUserData
 
     /// INTERNAL TYPEDEFS
   private:
-    friend class UIUserData;
+    friend struct UIUserData;
     typedef PodParameter<WINDOW_WIDTH / 2, int(WINDOW_WIDTH * 0.9), WINDOW_WIDTH * 20,
                          I_EDITOR_WIDTH, APPDEF_UIUserData>
         editor_width_t;

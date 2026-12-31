@@ -20,7 +20,7 @@
 
 #include "App.h"
 
-class AppStyle;
+struct AppStyle;
 class UiLabel : public juce::Component
 {
     juce::String _text;

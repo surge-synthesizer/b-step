@@ -136,7 +136,7 @@ static inline juce::Array<std::int8_t> get_chord(CHORD_AT_E_TUNE chord_ident_)
         chord_offsets.add(0);
     };
 
-    return std::move(chord_offsets);
+    return chord_offsets;
 }
 
 #endif

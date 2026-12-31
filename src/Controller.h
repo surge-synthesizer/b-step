@@ -30,8 +30,8 @@ class UISlider;
 class ModelBase;
 class SourceDetails;
 class MidiMappingControllerPeer;
-class AppStyle;
-class AppInstanceStore;
+struct AppStyle;
+struct AppInstanceStore;
 class SliderWrapper;
 
 class MONO_Controller

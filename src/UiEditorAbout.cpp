@@ -18,7 +18,7 @@
 #include "UiSettings.h"
 #include "PluginProcessor.h"
 #include "UiMainWindow.h"
-#include "version.h"
+#include <sst/plugininfra/version_information.h>
 #include "BinaryData.h"
 
 #include "UiEditorAbout.h"
@@ -32,19 +32,20 @@ void UiEditorAbout::on_close_clicked()
 UiEditorAbout::UiEditorAbout(AppInstanceStore *const app_instance_store_)
     : UiEditor("B-About"), _app_instance_store(app_instance_store_)
 {
-#if MAC
+#if JUCE_MAC
     std::string platform = "macOS";
-#elif WINDOWS
+#elif JUCE_WINDOWS
     std::string platform = "Windows";
-#elif LINUX
+#elif JUCE_LINUX
     std::string platform = "Linux";
 #else
     std::string platform = "GLaDOS, Orac or Skynet";
 #endif
     std::string wrapper = app_instance_store_->wrapperType;
-    info.push_back({std::string(BStep::Build::FullVersionStr) + " " + wrapper + " on " + platform});
-    info.push_back({std::string(BStep::Build::BuildDate) + " at " + BStep::Build::BuildTime +
-                    " using " + BStep::Build::BuildCompiler});
+    using Version = sst::plugininfra::VersionInformation;
+    info.push_back({std::string(Version::project_version_and_hash) + " " + wrapper + " on " + platform});
+    info.push_back({std::string(Version::build_date) + " at " + Version::build_time +
+                    " using " + Version::cmake_compiler_id + "-" + Version::cmake_compiler_version});
 
     bstep_gh_link = std::make_unique<juce::HyperlinkButton>(
         TRANS("Inspect the code"), juce::URL("https://github.com/surge-synthesizer/b-step"));

@@ -88,6 +88,7 @@ class UISlider : public juce::Component,
 
     int last_painted_value;
 
+    using juce::Component::resized;
     void resized(int w_, int h_) override;
 
     friend class SliderWrapper;

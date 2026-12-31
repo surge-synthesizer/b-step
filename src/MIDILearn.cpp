@@ -599,7 +599,7 @@ MIDIInToControllerMap::get_registerd_handlers2controller(
         }
     }
 
-    return std::move(handlers);
+    return handlers;
 }
 juce::Array<const MIDIInToControllerHandler *>
 MIDIInToControllerMap::get_registerd_handlers_for_learning_controller() const
@@ -607,10 +607,10 @@ MIDIInToControllerMap::get_registerd_handlers_for_learning_controller() const
     juce::Array<const MIDIInToControllerHandler *> handlers;
     if (_learning_controller)
     {
-        return std::move(get_registerd_handlers2controller(_learning_controller));
+        return get_registerd_handlers2controller(_learning_controller);
     }
 
-    return std::move(handlers);
+    return handlers;
 }
 std::int8_t MIDIInToControllerMap::get_last_learned_cc_type(MONO_Controller *const controller_)
 {

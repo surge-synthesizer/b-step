@@ -23,7 +23,7 @@
     for (int i = 0; i != LIST_SIZE; ++i)                                                           \
         list.add(static_cast<IDS>(i));                                                             \
                                                                                                    \
-    return std::move(list)
+    return list
 
 // ************************************************************************************************
 // ************************************************************************************************
@@ -463,7 +463,7 @@ juce::Array<APPDEF_Bar::IDS> APPDEF_Bar::get_copyable_parameter_list()
     list.add(I_PLAY_REVERSE);
     list.add(I_PLAY_RANDOM);
 
-    return std::move(list);
+    return list;
 }
 juce::Array<APPDEF_Bar::IDS> APPDEF_Bar::get_project_parameter_list() { RETURN_FULL_LIST; }
 juce::Array<APPDEF_Bar::IDS> APPDEF_Bar::get_automation_parameter_list() { RETURN_FULL_LIST; }
@@ -911,7 +911,7 @@ juce::Array<APPDEF_UIUserData::IDS> APPDEF_UIUserData::get_project_parameter_lis
 
     list.add(I_AUTOPLAY_SAMPLE_AUDIO);
 
-    return std::move(list);
+    return list;
 }
 juce::Array<APPDEF_UIUserData::IDS> APPDEF_UIUserData::get_automation_parameter_list()
 {
@@ -919,13 +919,13 @@ juce::Array<APPDEF_UIUserData::IDS> APPDEF_UIUserData::get_automation_parameter_
 
     list.add(I_SELECTED_BAR_ID);
 
-    return std::move(list);
+    return list;
 }
 juce::Array<APPDEF_UIUserData::IDS> APPDEF_UIUserData::get_setup_parameter_list()
 {
     juce::Array<IDS> list;
 
-    return std::move(list);
+    return list;
 }
 
 // ************************************************************************************************

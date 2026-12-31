@@ -22,7 +22,7 @@
 
 class ModelBase;
 class UiLabel;
-class AppInstanceStore;
+struct AppInstanceStore;
 class MONO_Controller;
 
 //==============================================================================

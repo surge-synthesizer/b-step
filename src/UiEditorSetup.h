@@ -21,7 +21,7 @@
 #include "App.h"
 #include "UIEditorToolbar.h"
 
-class AppInstanceStore;
+struct AppInstanceStore;
 class UiLabel;
 
 //==============================================================================

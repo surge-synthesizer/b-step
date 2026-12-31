@@ -245,7 +245,7 @@ class UiDualDownloadListener
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(UiDualDownloadListener)
 };
 
-class AppInstanceStore;
+struct AppInstanceStore;
 
 class UiDualDownload : public UiEditor,
                        public juce::Timer,

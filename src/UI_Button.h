@@ -54,6 +54,7 @@ class UiButton : public UIBase,
     void clicked();
 
   private:
+    using juce::Component::resized;
     void resized(int w_, int h_) override;
 
     std::uint32_t _foreground_color_1;

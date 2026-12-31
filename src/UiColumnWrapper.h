@@ -23,7 +23,7 @@
 #include "UI_MoveEvent2ChildsComponent.h"
 
 class UiColumn16;
-class AppStyle;
+struct AppStyle;
 struct SubeditorBase : public MoveEvent2ChildsComponent
 {
   protected:

@@ -20,7 +20,7 @@
 
 #include "App.h"
 
-class AppInstanceStore;
+struct AppInstanceStore;
 class GstepAudioProcessorEditor;
 
 class ModelBase;

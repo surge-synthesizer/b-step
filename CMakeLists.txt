@@ -12,7 +12,7 @@ string(TIMESTAMP DAY_OF_YEAR "%j")
 string(TIMESTAMP YEAR "%Y")
 math(EXPR PART3 "(${YEAR}-2025)*366 + ${DAY_OF_YEAR}")
 
-project(B-Step VERSION 2.2.0.${PART3} LANGUAGES C CXX)
+project(B-Step VERSION 3.0.0.${PART3} LANGUAGES C CXX)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
@@ -150,6 +150,7 @@ set(BSTEP_SOURCES
     ${CMAKE_SOURCE_DIR}/src/MIDIIO.cpp
     ${CMAKE_SOURCE_DIR}/src/MIDILearn.cpp
     ${CMAKE_SOURCE_DIR}/src/Parameter.cpp
+    ${CMAKE_SOURCE_DIR}/src/Paths.cpp
     ${CMAKE_SOURCE_DIR}/src/PluginProcessor.cpp
     ${CMAKE_SOURCE_DIR}/src/SliderValuePopup.cpp
     ${CMAKE_SOURCE_DIR}/src/ticker.cpp

@@ -17,7 +17,8 @@ zip. To uninstall, run
 
     bash install-to-home.sh --uninstall
 
-Your projects and settings, in the B-Step folder in Documents, are never
-touched.
+Your projects and settings, in Surge Synth Team/B-Step in your Documents
+folder, are never touched. If you already have a Documents/B-Step folder from
+an older version, that one is still used.
 
 B-Step's binaries are distributed under the AGPL3, in the LICENSE file.

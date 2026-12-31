@@ -26,7 +26,11 @@ int main(int argc, char *argv[])
     // b-step writes to its folder, so keep it out of the real home
     const juce::File home = juce::File::createTempFile("bstep-tests");
     home.createDirectory();
-#if !JUCE_WINDOWS
+#if JUCE_WINDOWS
+    // its known folders ignore the environment
+    _putenv_s("BSTEP_DOCUMENT_FOLDER", home.getFullPathName().toRawUTF8());
+#else
+    unsetenv("BSTEP_DOCUMENT_FOLDER");
     for (const char *name : {"XDG_DATA_HOME", "XDG_CONFIG_HOME"})
     {
         unsetenv(name);

@@ -21,6 +21,22 @@ target builds an installer for your platform.
 
 To build and run the tests, configure with `-DBSTEP_BUILD_TESTS=ON` and build `bstep-tests`.
 
+# Where B-Step keeps your files
+
+Your projects, snapshots, chord sets, colours and settings are in `Surge Synth Team/B-Step`:
+
+| | |
+|---|---|
+| macOS | `~/Music`, or `~/Documents` if the folder is already there |
+| Windows | `Documents` |
+| Linux | `~/Documents`, or `~/.Surge Synth Team` if you have none |
+
+Before version 3 they were in `~/Music/B-Step Sequencer` on macOS and `Documents\b-step` on Windows. B-Step leaves that
+folder alone. To keep using those files, quit B-Step and copy what is inside it into the new folder. On Linux, a
+`~/Documents/B-Step` folder that is already there is still used, so there is nothing to copy.
+
+To keep them somewhere else, set `BSTEP_DOCUMENT_FOLDER` to a full path.
+
 # An important note about licensing
 
 Just like with the rest of our team projects, we welcome any and all contributions from anyone who wants

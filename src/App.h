@@ -120,20 +120,6 @@ extern int bstepIsStandalone;
 // --------------------------------------------------------------------------------------------
 // --------------------------------------------------------------------------------------------
 
-#if JUCE_MAC
-#define PLATFORM_B_FOLDER userMusicDirectory
-#define APP_ROOT_FOLDER "/B-Step Sequencer"
-#elif JUCE_LINUX || RASPBERRY || JUCE_ANDROID
-#define PLATFORM_B_FOLDER userDocumentsDirectory
-#define APP_ROOT_FOLDER "/B-Step"
-#elif JUCE_WINDOWS
-#define PLATFORM_B_FOLDER userDocumentsDirectory
-#define APP_ROOT_FOLDER "/b-step"
-#elif JUCE_IOS
-#define PLATFORM_B_FOLDER userDocumentsDirectory
-#define APP_ROOT_FOLDER "/b-step"
-#endif
-
 inline static juce::Rectangle<int> get_desktop_area()
 {
     const auto *display = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay();
@@ -141,15 +127,7 @@ inline static juce::Rectangle<int> get_desktop_area()
     return display ? display->userArea : juce::Rectangle<int>(1440, 900);
 }
 
-inline static juce::File get_app_folder(const juce::String &sub_dirs_ = "")
-{
-    juce::File file =
-        juce::File(juce::File::getSpecialLocation(juce::File::PLATFORM_B_FOLDER).getFullPathName() +
-                   juce::String(APP_ROOT_FOLDER + sub_dirs_))
-            .getFullPathName();
-
-    return file;
-}
+juce::File get_app_folder();
 
 inline static juce::File get_downloads_folder(bool create_if_not_exist_ = false)
 {
@@ -232,9 +210,6 @@ inline static juce::File get_manual_folder(bool create_if_not_exist_ = false)
 
     return folder;
 }
-
-#undef PLATFORM_B_FOLDER
-#undef APP_ROOT_FOLDER
 
 // --------------------------------------------------------------------------------------------
 // --------------------------------------------------------------------------------------------

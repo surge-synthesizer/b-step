@@ -28,6 +28,7 @@ jobs:
     env:
       SIGN_WINDOWS: ${{ matrix.upload_asset && startsWith(matrix.name, 'windows') && github.repository_owner == 'surge-synthesizer' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
     strategy:
+      fail-fast: false
       matrix:
         include:
           - os: windows-2022
@@ -240,6 +241,7 @@ jobs:
     name: Build - Docker Ubuntu 22 ${{ matrix.arch }}
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
         include:
           - arch: x64

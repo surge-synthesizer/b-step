@@ -18,6 +18,9 @@
 #ifndef MIDILEARN_H_INCLUDED
 #define MIDILEARN_H_INCLUDED
 
+#include <atomic>
+#include <vector>
+
 #include "Parameter.h"
 #include "MIDIIO.h"
 #include "Controller.h"
@@ -77,7 +80,7 @@ class MIDIInToControllerHandler
 
     /// GETTER
   public:
-    void get_new_feedback(juce::Array<juce::MidiMessage *> &messages_);
+    void get_new_feedback(juce::Array<juce::MidiMessage> &messages_);
     void force_feedback_refresh();
 
   private:
@@ -108,10 +111,13 @@ class MIDIInToControllerMap : public MIDIInListener
   private:
     AppInstanceStore *const _app_instance_store;
 
-    MONO_Controller *_learning_controller;
+    // held while the audio thread reads the map, so keep it short
+    juce::CriticalSection _lock;
+
+    std::atomic<MONO_Controller *> _learning_controller;
     juce::Array<MIDIInToControllerHandler *> midi2controller_handlers;
-    bool _is_in_learning_mode;
-    int _change_counter;
+    std::atomic<bool> _is_in_learning_mode;
+    std::atomic<int> _change_counter;
 
     juce::Array<LearningHistory *> _learning_history;
 
@@ -150,7 +156,7 @@ class MIDIInToControllerMap : public MIDIInListener
         _N_1,
         _N_N
     };
-    int learn_mode;
+    std::atomic<int> learn_mode;
 
     /// GETTER
 
@@ -158,7 +164,7 @@ class MIDIInToControllerMap : public MIDIInListener
     inline bool is_in_learning_mode() const { return _is_in_learning_mode; }
 
     void force_feedback_refresh();
-    void get_feedback_messages(juce::Array<juce::MidiMessage *> &messages_) const;
+    void get_feedback_messages(juce::Array<juce::MidiMessage> &messages_) const;
 
     /// LEARN
 
@@ -166,10 +172,9 @@ class MIDIInToControllerMap : public MIDIInListener
     inline void set_learning(bool state_) { _is_in_learning_mode = state_; }
     inline int get_change_counter() const { return _change_counter; }
 
-    juce::Array<const MIDIInToControllerHandler *>
+    std::vector<MIDIInToControllerHandler>
     get_registerd_handlers2controller(const MONO_Controller *const controller_) const;
-    juce::Array<const MIDIInToControllerHandler *>
-    get_registerd_handlers_for_learning_controller() const;
+    std::vector<MIDIInToControllerHandler> get_registerd_handlers_for_learning_controller() const;
     std::int8_t get_last_learned_cc_type(MONO_Controller *const controller_);
 
     /// LS

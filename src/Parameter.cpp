@@ -40,28 +40,6 @@ PodParameterBase::PodParameterBase(pod_type value_, const unsigned int index_,
 
       remote_state(default_)
 {
-    if (MAX < 10)
-    {
-        _string_value.preallocateBytes(1);
-    }
-    if (MAX > 9)
-    {
-        _string_value.preallocateBytes(2);
-    }
-    else if (MAX > 99)
-    {
-        _string_value.preallocateBytes(3);
-    }
-    else if (MAX > 999)
-    {
-        _string_value.preallocateBytes(4);
-    }
-    else if (MAX > 9999)
-    {
-        _string_value.preallocateBytes(5);
-    }
-
-    _string_value = juce::String(_value);
 }
 
 PodParameterBase::~PodParameterBase() {}

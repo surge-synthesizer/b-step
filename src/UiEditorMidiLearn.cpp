@@ -69,33 +69,28 @@ void UiEditorMidiLearn::load_assignments()
     cb_midi_assigns->clear();
 
     const MIDIInToControllerMap &map = _app_instance_store->midi_in_map;
-    juce::Array<const MIDIInToControllerHandler *> handlers =
-        map.get_registerd_handlers_for_learning_controller();
-    const MIDIInToControllerHandler *handler;
     juce::String text;
     int i = 0;
-    for (; i != handlers.size(); ++i)
+    for (const auto &handler : map.get_registerd_handlers_for_learning_controller())
     {
-        handler = handlers.getUnchecked(i);
-
         // MESSAGE TYPE
-        _current_type = handler->_midi_message_type;
+        _current_type = handler._midi_message_type;
         if (_current_type == MIDIInToControllerHandler::LISTEN_TO_CONTROLLER)
             text = "CC: ";
         else
             text = "Note: ";
 
         // TYPE
-        _current_number = handler->_midi_controller_type;
+        _current_number = handler._midi_controller_type;
         text += juce::String(_current_number);
 
         text += juce::String(" - ");
 
         // CHANNEL
-        _current_channel = handler->_listen_on_channel;
+        _current_channel = handler._listen_on_channel;
         text += juce::String("Ch ") + juce::String(_current_channel);
 
-        cb_midi_assigns->addItem(text, i + 1);
+        cb_midi_assigns->addItem(text, ++i);
     }
     if (i)
         cb_midi_assigns->setSelectedId(i);

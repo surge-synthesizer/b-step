@@ -212,8 +212,20 @@ jobs:
 
 
   test_plugin:
-    name: Test - Linux
+    name: Test - ${{ matrix.name }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            build_type: Release
+            cmake_args: ""
+
+          - name: Linux ASan
+            build_type: Debug
+            cmake_args: -DENABLE_ASAN=TRUE
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
@@ -227,7 +239,7 @@ jobs:
 
       - name: Configure
         run: |
-          cmake -S . -B ./build -GNinja -DCMAKE_BUILD_TYPE=Release -DCOPY_PLUGIN_AFTER_BUILD=FALSE -DGITHUB_ACTIONS_BUILD=TRUE -DBSTEP_BUILD_TESTS=TRUE
+          cmake -S . -B ./build -GNinja -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DCOPY_PLUGIN_AFTER_BUILD=FALSE -DGITHUB_ACTIONS_BUILD=TRUE -DBSTEP_BUILD_TESTS=TRUE ${{ matrix.cmake_args }}
 
       - name: Build tests
         run: |
@@ -235,7 +247,7 @@ jobs:
 
       - name: Run tests
         run: |
-          ./build/src/tests/bstep-tests_artefacts/Release/bstep-tests
+          ./build/src/tests/bstep-tests_artefacts/${{ matrix.build_type }}/bstep-tests
 
   build_plugin_docker:
     name: Build - Docker Ubuntu 22 ${{ matrix.arch }}

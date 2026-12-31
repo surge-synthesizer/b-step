@@ -1164,7 +1164,7 @@ class VSTClockProcessor
     bool _wasPlaying;
     bool _was_over_zero;
     float _last_speed_factor;
-    std::uint64_t _stop_positon;
+    std::int64_t _stop_positon;
 
   public:
     void generate_clock_callbacks(const juce::AudioPlayHead::CurrentPositionInfo &lastPosInfo,

@@ -29,7 +29,7 @@ void MIDIInToControllerHandler::change_listeners_value(const juce::MidiMessage &
     bool is_controller = false;
     bool is_note = false;
     bool is_sysex = false;
-    const std::uint8_t *sysexdata;
+    const std::uint8_t *sysexdata = nullptr;
     {
         bool is_listen_to_this_type = false;
         if (message_.isController() && _midi_message_type == LISTEN_TO_CONTROLLER)
@@ -361,7 +361,7 @@ void MIDIInToControllerMap::register_controller2handler(MONO_Controller *const c
 {
     ++_change_counter;
 
-    MIDIInToControllerHandler *handler;
+    MIDIInToControllerHandler *handler = nullptr;
     bool handler_already_registerd = false;
     for (int i = 0; i != midi2controller_handlers.size(); ++i)
     {

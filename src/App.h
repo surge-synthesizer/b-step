@@ -134,6 +134,13 @@ extern int bstepIsStandalone;
 #define APP_ROOT_FOLDER "/b-step"
 #endif
 
+inline static juce::Rectangle<int> get_desktop_area()
+{
+    const auto *display = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay();
+    // there is none when headless
+    return display ? display->userArea : juce::Rectangle<int>(1440, 900);
+}
+
 inline static juce::File get_app_folder(const juce::String &sub_dirs_ = "")
 {
     juce::File file =

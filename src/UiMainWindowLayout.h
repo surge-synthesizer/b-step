@@ -115,8 +115,6 @@ static constexpr int BORDER_SPACE = 8, COL_SPACE = 10,
 // ************************************************************************************************
 inline void GstepAudioProcessorEditor::auto_resize_to_user_area()
 {
-    if (!juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
-        return;
 #ifndef PRIOR_CODE_FROM_STANDALONE
     resizeLimits.setSizeLimits(
         float(APPDEF_UIUserData::WINDOW_WIDTH) / 2, float(APPDEF_UIUserData::WINDOW_HEIGHT) / 2,
@@ -128,10 +126,8 @@ inline void GstepAudioProcessorEditor::auto_resize_to_user_area()
     bool is_desktop_to_small = false;
     float height_factor = 1;
     float width_factor = 1;
-    int desktop_width =
-        juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->userArea.getWidth();
-    int desktop_height =
-        juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->userArea.getHeight();
+    int desktop_width = get_desktop_area().getWidth();
+    int desktop_height = get_desktop_area().getHeight();
 
     int width = _app_instance_store->editor_config.editor_width;
     int height = _app_instance_store->editor_config.editor_height;
@@ -834,7 +830,7 @@ inline void GstepAudioProcessorEditor::init_layer_controllers_page_7()
     column_wrapper->set_style(_app_instance_store->layer_styles.getReference(6).getUnchecked(col));
 }
 
-inline void GstepAudioProcessorEditor::set_layer_controllers_page(int layer_id, bool force)
+void GstepAudioProcessorEditor::set_layer_controllers_page(int layer_id, bool force)
 {
     if (_config->current_layer == layer_id && !force)
         return;

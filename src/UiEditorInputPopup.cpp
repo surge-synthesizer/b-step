@@ -31,10 +31,7 @@ void UiEditorInputPopup::capture_editor(juce::TextEditor *source_)
         parent_editor = dynamic_cast<UiEditor *>(parent_component);
         if (parent_editor)
         {
-            int desktop_height = juce::Desktop::getInstance()
-                                     .getDisplays()
-                                     .getPrimaryDisplay()
-                                     ->userArea.getHeight();
+            int desktop_height = get_desktop_area().getHeight();
             juce::Rectangle<int> child_screen_bounds = source_->getScreenBounds();
             int top_y = desktop_height / 4 - source_->getHeight() / 2;
 

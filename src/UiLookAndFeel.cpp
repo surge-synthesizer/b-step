@@ -542,23 +542,17 @@ int UiLookAndFeel::getAlertBoxWindowFlags()
 
 int UiLookAndFeel::getAlertWindowButtonHeight()
 {
-    return int(
-        1.f / 900 *
-        juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->userArea.getHeight() * 30);
+    return int(1.f / 900 * get_desktop_area().getHeight() * 30);
 }
 
 juce::Font UiLookAndFeel::getAlertWindowMessageFont()
 {
-    return defaultFont.withHeight(
-        1.f / 900 *
-        juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->userArea.getHeight() * 20);
+    return defaultFont.withHeight(1.f / 900 * get_desktop_area().getHeight() * 20);
 }
 
 juce::Font UiLookAndFeel::getAlertWindowFont()
 {
-    return defaultFont.withHeight((
-        1.f / 900 *
-        juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->userArea.getHeight() * 17));
+    return defaultFont.withHeight((1.f / 900 * get_desktop_area().getHeight() * 17));
 }
 
 //==============================================================================

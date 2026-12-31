@@ -1937,7 +1937,8 @@ GstepAudioProcessor::~GstepAudioProcessor()
     _app_instance_store.midi_io_handler.pad_2_in.close_port();
 
     _app_instance_store.save_default_files();
-    _app_instance_store.save_standalone();
+    if (bstepIsStandalone)
+        _app_instance_store.save_standalone();
 
     // Thread::sleep(1000);
 

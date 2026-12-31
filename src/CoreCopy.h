@@ -69,9 +69,10 @@ struct BarCopySourceData : public juce::Component
 
     BarCopySourceData(const Bar *const copy_source_bar_, bool is_multi_drag_)
         : copy_source_bar(copy_source_bar_), is_multi_drag(is_multi_drag_), is_copy_steps(true),
-          is_copy_string_octave(true), is_copy_bar_solo(true), is_copy_bar_groups(true),
-          is_copy_layer_1(true), is_copy_layer_2(true), is_copy_layer_3(true),
-          is_copy_layer_4(true), is_copy_layer_5(true), is_copy_layer_6(true), is_copy_layer_7(true)
+          is_copy_string_octave(true), is_copy_step_duration(true), is_copy_step_velocity(true),
+          is_copy_bar_solo(true), is_copy_bar_groups(true), is_copy_layer_1(true),
+          is_copy_layer_2(true), is_copy_layer_3(true), is_copy_layer_4(true),
+          is_copy_layer_5(true), is_copy_layer_6(true), is_copy_layer_7(true)
     {
         OUT("NEW BarCopySourceData");
     }
@@ -216,6 +217,7 @@ struct CoreCopy
         if (source_->is_copy_layer_4)
         {
             target_bar_.play_reverse = source_bar.play_reverse;
+            target_bar_.random_playback = source_bar.random_playback;
             target_bar_.force_chain = source_bar.force_chain;
             target_bar_.pos_reset = source_bar.pos_reset;
             target_bar_.skip = source_bar.skip;

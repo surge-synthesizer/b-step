@@ -186,6 +186,13 @@ class UiLookAndFeel;
 
 class AudioPlayer;
 class AudioRecorder;
+
+// for names with dots in them, which withFileExtension cuts off
+juce::File with_extension(const juce::File &file_, const juce::String &extension_);
+// an invalid file if the name can't be used
+juce::File get_file_for_name(const juce::File &folder_, const juce::String &name_,
+                             const juce::String &extension_);
+
 /**
  *  AppInstanceStore
  *  GLOBAL SINGLETONS - MANAGED BY AUDIO PROCESSOR
@@ -322,6 +329,7 @@ struct AppInstanceStore
     void update_loaded_project_cache();
     bool is_project_changed() const;
 
+    bool would_replace_another_file(const juce::File &) const;
     juce::String save_project(const juce::File &) const;
     juce::String load_project(const juce::File &);
 

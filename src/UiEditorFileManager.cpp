@@ -226,8 +226,8 @@ struct PresetItem : public juce::TreeViewItem,
             juce::File renamed_file = _file.getParentDirectory().getChildFile(
                 juce::File::createLegalPathName(text_) + file_extension);
 
-            bool success = true;
-            if (renamed_file.exists() && _file != renamed_file)
+            bool success = juce::File::createLegalPathName(text_).trim().isNotEmpty();
+            if (success && renamed_file.exists() && _file != renamed_file)
             {
                 if (!juce::AlertWindow::showOkCancelBox(
                         juce::AlertWindow::WarningIcon, "REPLACE FILE???",
@@ -398,17 +398,24 @@ struct PresetItem : public juce::TreeViewItem,
             if (!_parent_folder.exists())
                 _parent_folder.createDirectory();
 
-            _new_file_item->set_file(
-                _parent_folder.getChildFile(juce::File::createLegalFileName(text_))
-                    .withFileExtension(_parent_item->_file_extension));
+            const juce::File file =
+                get_file_for_name(_parent_folder, text_, _parent_item->_file_extension);
+            if (file == juce::File())
+            {
+                FILEMANAGER_PTR->should_refresh_all = true;
+                SHOW_ERROR_NOTIFICATION();
+                return;
+            }
+
+            _new_file_item->set_file(file);
             _new_file_item->set_file_extension(_parent_item->_file_extension);
-            _new_file_item->_name = text_;
+            _new_file_item->_name = file.getFileNameWithoutExtension();
             bool success = true;
             if (_new_file_item->_file.exists())
             {
                 if (!juce::AlertWindow::showOkCancelBox(
                         juce::AlertWindow::WarningIcon, "FILE ALREADY EXIST!!!",
-                        text_ + juce::String(" already exist!") +
+                        _new_file_item->_name + juce::String(" already exist!") +
                             juce::String("\nWould you like to replace it?"),
                         "REPLACE IT", "KEEP IT", FILEMANAGER_PTR.get()))
                 {
@@ -422,7 +429,7 @@ struct PresetItem : public juce::TreeViewItem,
 
             if (success)
             {
-                if (_new_file_item->save(false))
+                if (_new_file_item->save(false, false))
                 {
                     SHOW_CUSTOM_NOTIFICATION("FILE SAVED", 1);
 
@@ -1387,55 +1394,20 @@ struct PresetItem : public juce::TreeViewItem,
         return success;
     }
 
-    bool write_xmlfile_to_file()
+    bool write_xmlfile_to_file(bool ask_to_replace_)
     {
         bool success = false;
         bool do_it = true;
 
-        if (_file_extension == APPDEFF::project_file_extension)
+        if (ask_to_replace_ && _app_instance_store->would_replace_another_file(_file))
         {
-            if (_app_instance_store->last_loaded_project.existsAsFile())
-            {
-                // OVERWRITE?
-                if (_file != _app_instance_store->last_loaded_project && _file.exists())
-                {
-                    if (juce::AlertWindow::showOkCancelBox(
-                            juce::AlertWindow::WarningIcon, "OVERWRITE EXISTING FILE???",
-                            _file.getFileNameWithoutExtension() + juce::String(" already exist.") +
-                                juce::String("\nWould you like to replace it with ") +
-                                _app_instance_store->last_loaded_project
-                                    .getFileNameWithoutExtension() +
-                                juce::String(" ?"),
-                            "REPLACE", "KEEP IT", FILEMANAGER_PTR.get()))
-                    {
-                        do_it = true;
-                        SESSION_ERROR_LOG("OVERWRITE EXISTING FILE -> true " +
-                                          _file.getFileNameWithoutExtension());
-                    }
-                    else
-                    {
-                        do_it = false;
-                        SESSION_ERROR_LOG("OVERWRITE EXISTING FILE -> false " +
-                                          _file.getFileNameWithoutExtension());
-                    }
-                }
-            }
-        }
-        else
-        {
-            if (_file.existsAsFile())
-            {
-                if (juce::AlertWindow::showOkCancelBox(
-                        juce::AlertWindow::WarningIcon, "OVERWRITE EXISTING FILE???",
-                        _file.getFileNameWithoutExtension() + juce::String(" already exist.") +
-                            juce::String("\nWould you like to replace it?"),
-                        "REPLACE", "KEEP IT", FILEMANAGER_PTR.get()))
-                {
-                    do_it = true;
-                }
-                else
-                    do_it = false;
-            }
+            do_it = juce::AlertWindow::showOkCancelBox(
+                juce::AlertWindow::WarningIcon, "OVERWRITE EXISTING FILE???",
+                _file.getFileNameWithoutExtension() + juce::String(" already exist.") +
+                    juce::String("\nWould you like to replace it?"),
+                "REPLACE", "KEEP IT", FILEMANAGER_PTR.get());
+            SESSION_ERROR_LOG(juce::String("OVERWRITE EXISTING FILE -> ") +
+                              (do_it ? "true " : "false ") + _file.getFileNameWithoutExtension());
         }
 
         if (do_it)
@@ -1444,7 +1416,10 @@ struct PresetItem : public juce::TreeViewItem,
             {
                 success = _app_instance_store->save_project(_file) == "";
                 if (success)
+                {
+                    _app_instance_store->last_loaded_project = _file;
                     _app_instance_store->update_loaded_project_cache();
+                }
             }
             else if (_file_extension == APPDEFF::chordset_file_extension)
             {
@@ -1690,7 +1665,7 @@ struct PresetItem : public juce::TreeViewItem,
         }
     }
 
-    bool save(bool auto_close_ = true)
+    bool save(bool auto_close_ = true, bool ask_to_replace_ = true)
     {
         if (AUDIO_PLAYER_PTR)
             AUDIO_PLAYER_PTR->stop();
@@ -1701,7 +1676,7 @@ struct PresetItem : public juce::TreeViewItem,
         {
         case IS_FILE:
             get_file_info(tmp_file_info);
-            success = write_xmlfile_to_file();
+            success = write_xmlfile_to_file(ask_to_replace_);
             write_file_info(tmp_file_info);
             if (success && FILEMANAGER_PTR->_was_a_reader_request && auto_close_)
             {

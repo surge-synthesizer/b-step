@@ -740,6 +740,28 @@ juce::XmlElement *get_custom_project()
     return xml;
 }
 
+juce::File with_extension(const juce::File &file_, const juce::String &extension_)
+{
+    return file_.hasFileExtension(extension_)
+               ? file_
+               : file_.getSiblingFile(file_.getFileName() + extension_);
+}
+
+juce::File get_file_for_name(const juce::File &folder_, const juce::String &name_,
+                             const juce::String &extension_)
+{
+    const juce::String name = juce::File::createLegalFileName(name_).trim();
+    if (name.isEmpty() || name.equalsIgnoreCase(extension_))
+        return {};
+
+    return folder_.getChildFile(name.endsWithIgnoreCase(extension_) ? name : name + extension_);
+}
+
+bool AppInstanceStore::would_replace_another_file(const juce::File &file_) const
+{
+    return file_.exists() && file_ != last_loaded_project;
+}
+
 juce::String AppInstanceStore::save_standalone()
 {
     juce::String error;
@@ -756,8 +778,10 @@ juce::String AppInstanceStore::load_standalone()
 {
     juce::String error;
 
+    const juce::File last_project = last_loaded_project;
     error += load_project(juce::File(
         get_session_folder().getChildFile(SESSION_FILE + APPDEFF::project_file_extension)));
+    last_loaded_project = last_project;
     error += load_setup(juce::File(
         get_session_folder().getChildFile(SESSION_FILE + APPDEFF::setup_file_extension)));
 
@@ -877,7 +901,7 @@ juce::String AppInstanceStore::load_default_files()
 
 juce::String AppInstanceStore::save_midi_map(const juce::File &xml_doc_) const
 {
-    juce::File xml_doc = xml_doc_.withFileExtension(APPDEFF::mapping_file_extension);
+    juce::File xml_doc = with_extension(xml_doc_, APPDEFF::mapping_file_extension);
     juce::XmlElement xml(APPDEFF::mapping_file_version);
 
     midi_in_map.export_midi_mappings_to(xml);
@@ -928,7 +952,7 @@ juce::String AppInstanceStore::save_project(const juce::File &xml_doc_) const
 {
     juce::String error;
 
-    juce::File xml_doc = xml_doc_.withFileExtension(APPDEFF::project_file_extension);
+    juce::File xml_doc = with_extension(xml_doc_, APPDEFF::project_file_extension);
     juce::XmlElement xml(APPDEFF::project_file_version);
 
     error += save_project(xml);
@@ -1069,7 +1093,7 @@ juce::String AppInstanceStore::save_setup(const juce::File &xml_doc_) const
 {
     juce::String error;
 
-    juce::File xml_doc = xml_doc_.withFileExtension(APPDEFF::setup_file_extension);
+    juce::File xml_doc = with_extension(xml_doc_, APPDEFF::setup_file_extension);
     juce::XmlElement xml(APPDEFF::setup_file_version);
 
     error += save_setup(xml);
@@ -1205,7 +1229,7 @@ juce::String AppInstanceStore::load_setup(const juce::XmlElement *xml)
 
 juce::String AppInstanceStore::save_snapshot(const juce::File &xml_doc_, const Bar &bar_) const
 {
-    juce::File xml_doc = xml_doc_.withFileExtension(APPDEFF::snapshot_file_extension);
+    juce::File xml_doc = with_extension(xml_doc_, APPDEFF::snapshot_file_extension);
     juce::XmlElement xml(APPDEFF::snapshot_file_version);
 
     bar_.export_to(xml, false);
@@ -1277,7 +1301,7 @@ juce::String AppInstanceStore::save_chordset(const juce::File &xml_doc_) const
 {
     juce::String error;
 
-    juce::File xml_doc = xml_doc_.withFileExtension(APPDEFF::chordset_file_extension);
+    juce::File xml_doc = with_extension(xml_doc_, APPDEFF::chordset_file_extension);
     juce::XmlElement xml(APPDEFF::chordset_file_version);
 
     if ((error = save_chordset(xml)) == "")
@@ -1339,7 +1363,7 @@ juce::String AppInstanceStore::save_colour_theme(const juce::File &xml_doc_) con
 {
     juce::String error;
 
-    juce::File xml_doc = xml_doc_.withFileExtension(APPDEFF::colortheme_file_extension);
+    juce::File xml_doc = with_extension(xml_doc_, APPDEFF::colortheme_file_extension);
     juce::XmlElement xml(APPDEFF::colortheme_file_version);
 
     if ((error = save_colour_theme(xml)) == "")
@@ -1392,13 +1416,19 @@ juce::String AppInstanceStore::load_colour_theme(const juce::File &xml_doc_)
 // ************************************************************************************************
 juce::String AppInstanceStore::save_defines(const juce::File &xml_doc_) const
 {
-    juce::File xml_doc = xml_doc_.withFileExtension(APPDEFF::define_file_extension);
+    juce::File xml_doc = with_extension(xml_doc_, APPDEFF::define_file_extension);
     juce::XmlElement xml(APPDEFF::define_file_version);
 
     do_you_know.export_to(xml);
     if (bstepIsStandalone)
     {
         xml.setAttribute("LastProject", last_loaded_project.getFullPathName());
+    }
+    else if (const auto current = juce::parseXML(xml_doc))
+    {
+        // it belongs to the standalone
+        if (current->hasAttribute("LastProject"))
+            xml.setAttribute("LastProject", current->getStringAttribute("LastProject"));
     }
     return write(xml, xml_doc);
 }
@@ -1441,7 +1471,7 @@ juce::String AppInstanceStore::load_defines(const juce::File &xml_doc_)
 // ************************************************************************************************
 juce::String AppInstanceStore::save_global(const juce::File &xml_doc_) const
 {
-    juce::File xml_doc = xml_doc_.withFileExtension(APPDEFF::global_file_extension);
+    juce::File xml_doc = with_extension(xml_doc_, APPDEFF::global_file_extension);
     juce::XmlElement xml(APPDEFF::global_file_version);
 
     GLOBAL_VALUE_HOLDER::getInstance()->save_to(xml);

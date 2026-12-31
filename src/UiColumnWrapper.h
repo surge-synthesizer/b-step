@@ -38,10 +38,10 @@ struct SubeditorBase : public MoveEvent2ChildsComponent
             on_style_set(_style);
         }
     }
-    virtual void set_text(const juce::String &){};
-    virtual void on_style_set(AppStyle *const){};
+    virtual void set_text(const juce::String &) {};
+    virtual void on_style_set(AppStyle *const) {};
     virtual void set_background_style(AppStyle *const) {}
-    virtual void refresh_ui(juce::Array<juce::Component *> &){};
+    virtual void refresh_ui(juce::Array<juce::Component *> &) {};
     virtual void get_controllers_for_paint_popup(juce::Array<MONO_Controller *> &) {}
     virtual ModelBase *get_model(std::uint8_t) { return nullptr; };
 

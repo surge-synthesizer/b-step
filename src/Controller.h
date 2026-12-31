@@ -160,7 +160,7 @@ class MONO_Controller
 
   public:
     virtual std::uint32_t get_current_color() const = 0;
-    virtual void setup_view(void *const){};
+    virtual void setup_view(void *const) {};
 
   public:
     const juce::Component *get_ui_peer() const;
@@ -186,7 +186,7 @@ class MONO_Controller
     MONO_Controller(AppInstanceStore *const app_instance_store_);
 
   public:
-    virtual ~MONO_Controller(){};
+    virtual ~MONO_Controller() {};
 
     //==============================================================================
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MONO_Controller)

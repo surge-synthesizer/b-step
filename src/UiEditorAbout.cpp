@@ -43,9 +43,10 @@ UiEditorAbout::UiEditorAbout(AppInstanceStore *const app_instance_store_)
 #endif
     std::string wrapper = app_instance_store_->wrapperType;
     using Version = sst::plugininfra::VersionInformation;
-    info.push_back({std::string(Version::project_version_and_hash) + " " + wrapper + " on " + platform});
-    info.push_back({std::string(Version::build_date) + " at " + Version::build_time +
-                    " using " + Version::cmake_compiler_id + "-" + Version::cmake_compiler_version});
+    info.push_back(
+        {std::string(Version::project_version_and_hash) + " " + wrapper + " on " + platform});
+    info.push_back({std::string(Version::build_date) + " at " + Version::build_time + " using " +
+                    Version::cmake_compiler_id + "-" + Version::cmake_compiler_version});
 
     bstep_gh_link = std::make_unique<juce::HyperlinkButton>(
         TRANS("Inspect the code"), juce::URL("https://github.com/surge-synthesizer/b-step"));

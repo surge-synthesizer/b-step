@@ -417,7 +417,7 @@ struct GLOBAL_VALUE_HOLDER : public juce::DeletedAtShutdown
     AppInstanceStore *_app_instance_store;
 #endif
 
-    juce_DeclareSingleton(GLOBAL_VALUE_HOLDER, false) private : GLOBAL_VALUE_HOLDER();
+  juce_DeclareSingleton(GLOBAL_VALUE_HOLDER, false) private : GLOBAL_VALUE_HOLDER();
     ~GLOBAL_VALUE_HOLDER();
 
     // --------------------------------------------------------------------------------------------

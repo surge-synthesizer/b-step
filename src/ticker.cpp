@@ -108,8 +108,6 @@ TickLoop::~TickLoop()
     stop();
 }
 
-Ticker::Executer::Executer(Ticker *const ticker_) : Thread("B-Step Sender"), _ticker(ticker_)
-{
-}
+Ticker::Executer::Executer(Ticker *const ticker_) : Thread("B-Step Sender"), _ticker(ticker_) {}
 
 void Ticker::Executer::run() { _ticker->on_tick_precalculate(); }

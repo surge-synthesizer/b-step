@@ -1064,7 +1064,8 @@ juce::Font UiLookAndFeel::getMenuBarFont(juce::MenuBarComponent &menuBar, int /*
 int UiLookAndFeel::getMenuBarItemWidth(juce::MenuBarComponent &menuBar, int itemIndex,
                                        const juce::String &itemText)
 {
-    return juce::GlyphArrangement::getStringWidthInt(getMenuBarFont(menuBar, itemIndex, itemText), itemText) +
+    return juce::GlyphArrangement::getStringWidthInt(getMenuBarFont(menuBar, itemIndex, itemText),
+                                                     itemText) +
            menuBar.getHeight();
 }
 
@@ -1865,9 +1866,11 @@ void UiLookAndFeel::drawGroupComponentOutline(juce::Graphics &g, int width, int 
     cs = juce::jmin(cs, w * 0.5f, h * 0.5f);
     const float cs2 = 2.0f * cs;
 
-    float textW = text.isEmpty() ? 0
-                                 : juce::jlimit(0.0f, juce::jmax(0.0f, w - cs2 - textEdgeGap * 2),
-                                                juce::GlyphArrangement::getStringWidthInt(f, text) + textEdgeGap * 2.0f);
+    float textW =
+        text.isEmpty()
+            ? 0
+            : juce::jlimit(0.0f, juce::jmax(0.0f, w - cs2 - textEdgeGap * 2),
+                           juce::GlyphArrangement::getStringWidthInt(f, text) + textEdgeGap * 2.0f);
     float textX = cs + textEdgeGap;
 
     if (position.testFlags(juce::Justification::horizontallyCentred))
@@ -1912,7 +1915,8 @@ int UiLookAndFeel::getTabButtonSpaceAroundImage() { return 4; }
 
 int UiLookAndFeel::getTabButtonBestWidth(juce::TabBarButton &button, int tabDepth)
 {
-    int width = juce::GlyphArrangement::getStringWidthInt(juce::Font(tabDepth * 0.6f), button.getButtonText().trim()) +
+    int width = juce::GlyphArrangement::getStringWidthInt(juce::Font(tabDepth * 0.6f),
+                                                          button.getButtonText().trim()) +
                 getTabButtonOverlap(tabDepth) * 2;
 
     if (juce::Component *const extraComponent = button.getExtraComponent())
@@ -2236,7 +2240,6 @@ void UiLookAndFeel::drawTableHeaderBackground(juce::Graphics &g, juce::TableHead
         g.fillRect(header.getColumnPosition(i).removeFromRight(1));
 }
 
-
 //==============================================================================
 void UiLookAndFeel::drawLasso(juce::Graphics &g, juce::Component &lassoComp)
 {
@@ -2371,7 +2374,6 @@ juce::AttributedString UiLookAndFeel::createFileChooserHeaderText(const juce::St
 
     return s;
 }
-
 
 juce::Button *UiLookAndFeel::createFileBrowserGoUpButton()
 {

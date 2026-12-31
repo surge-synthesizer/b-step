@@ -1854,7 +1854,8 @@ GstepAudioProcessor::GstepAudioProcessor()
         _app_instance_store.wrapperType = std::string("CLAP");
     }
 
-    OUT_LOG(juce::String("B-STep Startup -  ") + sst::plugininfra::VersionInformation::project_version_and_hash);
+    OUT_LOG(juce::String("B-STep Startup -  ") +
+            sst::plugininfra::VersionInformation::project_version_and_hash);
     if (wrapperType == wrapperType_Standalone)
         bstepIsStandalone = true;
     else

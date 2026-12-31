@@ -45,7 +45,7 @@ template <typename T> class mono_ParameterListener
     NOINLINE ~mono_ParameterListener();
 };
 
-template <typename T> NOINLINE mono_ParameterListener<T>::mono_ParameterListener(){};
+template <typename T> NOINLINE mono_ParameterListener<T>::mono_ParameterListener() {};
 template <typename T> NOINLINE mono_ParameterListener<T>::~mono_ParameterListener(){};
 
 // ==============================================================================

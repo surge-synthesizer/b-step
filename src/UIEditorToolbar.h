@@ -37,10 +37,7 @@ class UiEditor : public juce::ResizableWindow
     virtual void on_close_clicked() {}
 
   private:
-    void closeButtonPressed()
-    { /*override only in standaline*/
-        on_close_clicked();
-    }
+    void closeButtonPressed() { /*override only in standaline*/ on_close_clicked(); }
 
     friend class AnimateMove;
     volatile bool animate_lock;

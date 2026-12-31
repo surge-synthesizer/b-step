@@ -61,7 +61,7 @@ class UiButton : public UIBase,
     std::uint32_t _foreground_color_2;
     std::uint32_t _outline_color;
     bool refresh_foreground() override;
-    void paint(juce::Graphics &) override{};
+    void paint(juce::Graphics &) override {};
     void cache_paint(juce::Graphics &g_, std::uint32_t background_colour_) override;
 
     juce::Component *get_top_level_component() override;

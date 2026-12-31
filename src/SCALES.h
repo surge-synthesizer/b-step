@@ -44,7 +44,7 @@ struct ScalesBase
     virtual bool is(std::int8_t value_) = 0;
     virtual std::int8_t tune_offset() = 0;
 
-    virtual ~ScalesBase(){};
+    virtual ~ScalesBase() {};
 
     JUCE_LEAK_DETECTOR(ScalesBase)
 };

@@ -89,7 +89,7 @@ void UiEditor::center_relative_and_make_visible(juce::Component *const parent_, 
         }
 
 #ifdef IS_MOBILE_APP
-        // enterModalState(true);
+    // enterModalState(true);
 #else
     if (parent_)
         parent_->addChildComponent(this);

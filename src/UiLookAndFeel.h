@@ -121,7 +121,6 @@ class UiLookAndFeel : public juce::LookAndFeel_V2, public juce::DeletedAtShutdow
     juce::AttributedString createFileChooserHeaderText(const juce::String &title,
                                                        const juce::String &instructions) override;
 
-
     juce::Button *createFileBrowserGoUpButton() override;
 
     void layoutFileBrowserComponent(juce::FileBrowserComponent &,
@@ -280,7 +279,6 @@ class UiLookAndFeel : public juce::LookAndFeel_V2, public juce::DeletedAtShutdow
 
     //==============================================================================
     void drawTableHeaderBackground(juce::Graphics &, juce::TableHeaderComponent &) override;
-
 
     //==============================================================================
     void paintToolbarBackground(juce::Graphics &, int width, int height, juce::Toolbar &) override;

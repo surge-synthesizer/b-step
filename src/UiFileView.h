@@ -38,7 +38,7 @@ class UiFileViewListener
     virtual void on_text_changed(juce::String &new_text_) = 0;
     virtual void on_text_chancel() = 0;
 
-  protected:
+  public:
     virtual ~UiFileViewListener() {}
 
     JUCE_LEAK_DETECTOR(UiFileViewListener)

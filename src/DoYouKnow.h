@@ -59,7 +59,8 @@ struct DoYouKnow : public juce::DeletedAtShutdown
   public:
     DoYouKnow();
     ~DoYouKnow() { clearSingletonInstance(); }
-    bool show(MESSAGES id, bool force = false);
+    void show(juce::Component *owner_, MESSAGES id, bool force = false,
+              std::function<void()> on_close_ = nullptr);
 
     void export_to(juce::XmlElement &xml) const;
     void import_from(const juce::XmlElement &xml);

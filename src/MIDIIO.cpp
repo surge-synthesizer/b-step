@@ -18,6 +18,17 @@
 #include "MIDIIO.h"
 #include "MIDILearn.h"
 #include "CoreLaunchpad.h"
+#include "UiMainWindow.h"
+#include "UiMessageBox.h"
+
+void show_port_error(AppInstanceStore *const app_instance_store_, const juce::String &port_name_)
+{
+    show_message(app_instance_store_->editor, juce::AlertWindow::WarningIcon, "ERROR OPEN PORT!",
+                 juce::String("Can NOT open port: ") + port_name_ +
+                     "\nPlease make sure the port is free and NOT in use by your DAW or another "
+                     "application.",
+                 "Ok");
+}
 
 MidiIOHandler::MidiIOHandler(AppInstanceStore *const app_instance_store_)
     : _app_instance_store(app_instance_store_), midi_in(app_instance_store_, NULL),

@@ -43,8 +43,6 @@
 
 #include "_H_UiElements.h"
 
-#include "FileIO.h"
-
 #include "DoYouKnow.h"
 
 #include "UiEditorKeyboard.h"
@@ -84,7 +82,7 @@ void GstepAudioProcessorEditor::open_chord_editor()
                                          height_prop * 500);
         _config->chord_editor->setVisible(true);
 
-        _app_instance_store->do_you_know.show(DoYouKnow::EDITOR_CHORDS);
+        _app_instance_store->do_you_know.show(this, DoYouKnow::EDITOR_CHORDS);
     }
     else
         _config->chord_editor->on_close_clicked();
@@ -101,8 +99,8 @@ void GstepAudioProcessorEditor::open_midi_learn_editor()
 
         if (!_app_instance_store->midi_io_handler.midi_learn_in.is_open())
         {
-            _app_instance_store->do_you_know.show(DoYouKnow::NO_MIDI_LEARN_PORT_READY, true);
-            open_settings_editor(true);
+            _app_instance_store->do_you_know.show(this, DoYouKnow::NO_MIDI_LEARN_PORT_READY, true,
+                                                  [this] { open_settings_editor(true); });
         }
     }
     else
@@ -470,6 +468,7 @@ GstepAudioProcessorEditor::~GstepAudioProcessorEditor()
     Timer::stopTimer();
 
     _app_instance_store->editor_config.close_all_editors();
+    _app_instance_store->editor_config.manual_editor = nullptr;
     _app_instance_store->editor = nullptr;
 
     _menue_bar_right = nullptr;

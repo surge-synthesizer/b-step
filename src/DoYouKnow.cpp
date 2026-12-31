@@ -16,45 +16,35 @@
 */
 
 #include "DoYouKnow.h"
+#include "UiMessageBox.h"
 
 juce_ImplementSingleton(DoYouKnow)
 
-    bool DoYouKnow::show(DoYouKnow::MESSAGES id, bool force)
+    void DoYouKnow::show(juce::Component *owner_, DoYouKnow::MESSAGES id, bool force,
+                         std::function<void()> on_close_)
 {
-
     if (force)
     {
-        CharPair message = get_message(id);
-        juce::AlertWindow::showMessageBox(juce::AlertWindow::InfoIcon, message.title,
-                                          message.message, "Ok");
-
-        return true;
+        const CharPair message = get_message(id);
+        show_message(owner_, juce::AlertWindow::InfoIcon, message.title, message.message, "Ok",
+                     std::move(on_close_));
     }
-    else if (!never_show_a_message)
+    else if (!never_show_a_message && !dont_show_agains.contains(id))
     {
-        if (!dont_show_agains.contains(id))
-        {
-            CharPair message = get_message(id);
-            int result = juce::AlertWindow::showYesNoCancelBox(
-                juce::AlertWindow::InfoIcon, "DO YOU KNOW?",
-                message.title + juce::String("\n\n") + message.message, "OK",
-                "DON'T SHOW THIS INFO AGAIN", "NEVER SHOW ANY INFO AGAIN");
-            if (result == 2)
-            {
-                dont_show_agains.add(id);
-            }
-            else if (result == 0)
-            {
-                // TODO you should go pro if you everything already know
-                never_show_a_message = true;
-            }
-            else
-            {
-                return true;
-            }
-        }
+        const CharPair message = get_message(id);
+        show_box(owner_,
+                 juce::MessageBoxOptions::makeOptionsYesNoCancel(
+                     juce::AlertWindow::InfoIcon, "DO YOU KNOW?",
+                     message.title + juce::String("\n\n") + message.message, "OK",
+                     "DON'T SHOW THIS INFO AGAIN", "NEVER SHOW ANY INFO AGAIN", owner_),
+                 [this, id](int answer) {
+                     if (answer == 2)
+                         dont_show_agains.add(id);
+                     else if (answer == 0)
+                         // TODO you should go pro if you everything already know
+                         never_show_a_message = true;
+                 });
     }
-    return false;
 }
 
 DoYouKnow::CharPair DoYouKnow::get_message(DoYouKnow::MESSAGES id_)

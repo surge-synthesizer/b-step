@@ -189,6 +189,7 @@ class MONO_Controller
     virtual ~MONO_Controller() {};
 
     //==============================================================================
+    JUCE_DECLARE_WEAK_REFERENCEABLE(MONO_Controller)
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MONO_Controller)
 };
 // IDENT TO CHECK IF IT IS A MULTIDRAG

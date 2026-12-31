@@ -8,6 +8,7 @@ target_sources(bstep-tests PRIVATE
     plugin.cpp
     saving.cpp
     standalone.cpp
+    window.cpp
     ${BSTEP_SOURCES}
 )
 
@@ -16,7 +17,8 @@ target_include_directories(bstep-tests PRIVATE
 )
 
 target_compile_definitions(bstep-tests PRIVATE
-    $<TARGET_PROPERTY:B-Step,COMPILE_DEFINITIONS>
+    $<FILTER:$<TARGET_PROPERTY:B-Step,COMPILE_DEFINITIONS>,EXCLUDE,JUCE_MODAL_LOOPS_PERMITTED>
+    JUCE_MODAL_LOOPS_PERMITTED=1 # the tests run the message loop
     JUCE_USE_CUSTOM_PLUGIN_STANDALONE_APP=0
 )
 

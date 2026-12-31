@@ -44,6 +44,7 @@
 void MenuBarRight::refresh_ui(juce::Array<juce::Component *> &components_to_repaint_) {}
 
 #include "UIHtmlView.h"
+#include "UiMessageBox.h"
 #include "AppStyles.h"
 void MenuBarRight::mouseDown(const juce::MouseEvent &e_)
 {
@@ -141,7 +142,7 @@ MenuBarRight::MenuBarRight(AppInstanceStore *const app_instance_store_,
                                  juce::Image(), 1.000f, juce::Colour(0x00000000), juce::Image(),
                                  1.000f, juce::Colour(0x00000000));
 
-    clear_project = std::make_unique<juce::ImageButton>(juce::String());
+    clear_project = std::make_unique<juce::ImageButton>("Clear project");
     addAndMakeVisible(*clear_project);
     clear_project->addListener(this);
     clear_project->setImages(false, true, true, juce::Image(), 1.000f, juce::Colour(0x00000000),
@@ -474,31 +475,15 @@ void MenuBarRight::buttonClicked(juce::Button *buttonThatWasClicked)
     }
     else if (buttonThatWasClicked == clear_project.get())
     {
-        class CallbackManager : public juce::ModalComponentManager::Callback
-        {
-            AppInstanceStore *const _app_instance_store;
-
-            void modalStateFinished(int value_) override
-            {
-                if (value_)
-                {
-                    _app_instance_store->pattern.import_by_default();
-                    _app_instance_store->last_loaded_project = juce::File("FROM SCRATCH");
-                }
-            };
-
-          public:
-            CallbackManager(AppInstanceStore *const store_) : _app_instance_store(store_) {}
-            ~CallbackManager() { /* will be killed by the ModalComponentManager */ }
-
-            JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(CallbackManager)
-        };
-
-        CallbackManager *callback = new CallbackManager(_app_instance_store);
-        juce::AlertWindow::showOkCancelBox(juce::AlertWindow::WarningIcon, "CLEAR WHOLE PROJECT?",
-                                           "This will clear your project to factory defaults!",
-                                           "YES, CLEAR ALL", "NO, KEEP IT",
-                                           _app_instance_store->editor, callback);
+        show_question(_app_instance_store->editor, juce::AlertWindow::WarningIcon,
+                      "CLEAR WHOLE PROJECT?", "This will clear your project to factory defaults!",
+                      "YES, CLEAR ALL", "NO, KEEP IT", [store = _app_instance_store](bool clear) {
+                          if (clear)
+                          {
+                              store->pattern.import_by_default();
+                              store->last_loaded_project = juce::File("FROM SCRATCH");
+                          }
+                      });
     }
     else if (buttonThatWasClicked == open_styler.get())
     {

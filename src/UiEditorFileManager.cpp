@@ -17,7 +17,7 @@
 
 #include "PluginProcessor.h"
 #include "UiFileView.h"
-#include "FileIO.h"
+#include "UiMessageBox.h"
 #include "UiDualAudioPlayer.h"
 #include "CoreAudioPlayer.h"
 #include "CoreAudioRecorder.h"
@@ -203,13 +203,12 @@ struct PresetItem : public juce::TreeViewItem,
     };
 
     // FILE ACTION POLICIES
-    class FileAndFolderRenamer_Policy : UiFileViewListener
+    class FileAndFolderRenamer_Policy : public UiFileViewListener
     {
         AppInstanceStore *_app_instance_store;
 
-        std::unique_ptr<PresetItem> _owner_item;
+        juce::Component::SafePointer<PresetItem> _owner_item;
         const juce::File _file;
-        const juce::String _old_title;
 
         void on_text_chancel() override
         {
@@ -226,64 +225,63 @@ struct PresetItem : public juce::TreeViewItem,
             juce::File renamed_file = _file.getParentDirectory().getChildFile(
                 juce::File::createLegalPathName(text_) + file_extension);
 
-            bool success = juce::File::createLegalPathName(text_).trim().isNotEmpty();
-            if (success && renamed_file.exists() && _file != renamed_file)
-            {
-                if (!juce::AlertWindow::showOkCancelBox(
-                        juce::AlertWindow::WarningIcon, "REPLACE FILE???",
-                        text_ + juce::String(" already exist!") +
-                            juce::String("\nWould you like to replace by renaming?"),
-                        "REPLACE IT", "KEEP IT", _owner_item->FILEMANAGER_PTR.get()))
-                {
-                    success = false;
-                    SESSION_ERROR_LOG("REPLACE FILE true " + text_);
-                }
-                else
-                    SESSION_ERROR_LOG("REPLACE FILE false " + text_);
-            }
-
-            // NOT RENAMED
-            if (_file == renamed_file || !success)
-            {
+            const bool has_name = juce::File::createLegalPathName(text_).trim().isNotEmpty();
+            if (!has_name || _file == renamed_file)
                 SHOW_CANCEL_NOTIFICATION();
-                text_ = _old_title;
+            else if (renamed_file.exists())
+            {
+                show_question(
+                    FILEMANAGER_PTR.get(), juce::AlertWindow::WarningIcon, "REPLACE FILE???",
+                    text_ + juce::String(" already exist!") +
+                        juce::String("\nWould you like to replace by renaming?"),
+                    "REPLACE IT", "KEEP IT",
+                    [this, item = _owner_item, renamed_file, new_name = text_](bool replace) {
+                        if (!item)
+                            return;
+                        SESSION_ERROR_LOG("REPLACE FILE " + juce::String((int)replace) + " " +
+                                          new_name);
+                        if (replace)
+                            rename(renamed_file, new_name);
+                        else
+                            SHOW_CANCEL_NOTIFICATION();
+                    });
             }
             else
+                rename(renamed_file, text_);
+
+            text_ = _owner_item->_name;
+        }
+
+        void rename(const juce::File &renamed_file_, const juce::String &new_name_)
+        {
+            if (!_file.moveFileTo(renamed_file_))
             {
-                if (success)
-                {
-                    if (_file.moveFileTo(renamed_file))
-                    {
-                        _owner_item->_file = renamed_file;
-                        _owner_item->_name = text_;
-
-                        if (_owner_item->_audio_file.existsAsFile())
-                        {
-                            juce::File new_audio_file = renamed_file.withFileExtension(
-                                _owner_item->_audio_file.getFileExtension());
-                            _owner_item->_audio_file.moveFileTo(new_audio_file);
-                            _owner_item->_audio_file = new_audio_file;
-                        }
-
-                        if (renamed_file.isDirectory())
-                            FILEMANAGER_PTR->should_refresh_all = true;
-
-                        SHOW_CUSTOM_NOTIFICATION("RENAMED", 1);
-                    }
-                    else
-                    {
-                        SHOW_ERROR_NOTIFICATION();
-                    }
-                }
-                else
-                    SHOW_CANCEL_NOTIFICATION();
+                SHOW_ERROR_NOTIFICATION();
+                return;
             }
+
+            _owner_item->_file = renamed_file_;
+            _owner_item->_name = new_name_;
+
+            if (_owner_item->_audio_file.existsAsFile())
+            {
+                juce::File new_audio_file =
+                    renamed_file_.withFileExtension(_owner_item->_audio_file.getFileExtension());
+                _owner_item->_audio_file.moveFileTo(new_audio_file);
+                _owner_item->_audio_file = new_audio_file;
+            }
+
+            if (renamed_file_.isDirectory())
+                FILEMANAGER_PTR->should_refresh_all = true;
+
+            _owner_item->refresh_get_view();
+            SHOW_CUSTOM_NOTIFICATION("RENAMED", 1);
         }
 
       public:
         FileAndFolderRenamer_Policy(AppInstanceStore *app_instance_store_, PresetItem *owner_item_)
             : _app_instance_store(app_instance_store_), _owner_item(owner_item_),
-              _file(owner_item_->_file), _old_title(_owner_item->_name)
+              _file(owner_item_->_file)
         {
             _owner_item->set_input_action_now(this);
         }
@@ -291,13 +289,13 @@ struct PresetItem : public juce::TreeViewItem,
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(FileAndFolderRenamer_Policy)
     };
 
-    class FolderCreator_Policy : UiFileViewListener
+    class FolderCreator_Policy : public UiFileViewListener
     {
         AppInstanceStore *_app_instance_store;
-        std::unique_ptr<PresetItem> _parent_item;
+        juce::Component::SafePointer<PresetItem> _parent_item;
         const juce::File _parent_folder;
 
-        std::unique_ptr<PresetItem> _subfolder_item;
+        juce::Component::SafePointer<PresetItem> _subfolder_item;
         juce::File _root_plus_new_folder;
 
         void on_text_chancel() override
@@ -315,10 +313,9 @@ struct PresetItem : public juce::TreeViewItem,
             bool succes = true;
             if (new_folder.exists())
             {
-                juce::AlertWindow::showMessageBox(
-                    juce::AlertWindow::WarningIcon, "FOLDER ALREADY EXIST!",
-                    juce::String("Can not create \"") + text_ + juce::String("\""), "OK",
-                    FILEMANAGER_PTR.get());
+                show_message(FILEMANAGER_PTR.get(), juce::AlertWindow::WarningIcon,
+                             "FOLDER ALREADY EXIST!",
+                             juce::String("Can not create \"") + text_ + juce::String("\""), "OK");
                 succes = false;
                 GLOBAL_ERROR_LOG("FOLDER ALREADY EXIST Can not create " + text_);
                 SHOW_ERROR_NOTIFICATION();
@@ -329,9 +326,8 @@ struct PresetItem : public juce::TreeViewItem,
                 if (new_folder.createDirectory())
                 {
                     _subfolder_item->set_file(new_folder);
-                    fill_folder_view(_subfolder_item.get(), new_folder,
-                                     _parent_item->_file_extension, _parent_item->_label_color,
-                                     true);
+                    fill_folder_view(_subfolder_item, new_folder, _parent_item->_file_extension,
+                                     _parent_item->_label_color, true);
 
                     succes = true;
                     SHOW_CUSTOM_NOTIFICATION("FOLDER CREATED", 1);
@@ -361,11 +357,11 @@ struct PresetItem : public juce::TreeViewItem,
 
               _subfolder_item(nullptr)
         {
-            _subfolder_item = std::make_unique<PresetItem>(parent_item_->_app_instance_store,
-                                                           "New Folder", PresetItem::IS_DIR);
+            _subfolder_item =
+                new PresetItem(parent_item_->_app_instance_store, "New Folder", PresetItem::IS_DIR);
             _subfolder_item->set_input_listener(this);
             _subfolder_item->set_file_extension(_parent_item->_file_extension);
-            _parent_item->addSubItem(_subfolder_item.get());
+            _parent_item->addSubItem(_subfolder_item);
         }
 
       private:
@@ -374,13 +370,13 @@ struct PresetItem : public juce::TreeViewItem,
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(FolderCreator_Policy)
     };
 
-    class FileCreator_Policy : UiFileViewListener
+    class FileCreator_Policy : public UiFileViewListener
     {
         AppInstanceStore *const _app_instance_store;
-        std::unique_ptr<PresetItem> _parent_item;
+        juce::Component::SafePointer<PresetItem> _parent_item;
         juce::File _parent_folder;
 
-        std::unique_ptr<PresetItem> _new_file_item;
+        juce::Component::SafePointer<PresetItem> _new_file_item;
         juce::File _root_plus_new_file;
 
         void on_text_chancel() override
@@ -410,63 +406,63 @@ struct PresetItem : public juce::TreeViewItem,
             _new_file_item->set_file(file);
             _new_file_item->set_file_extension(_parent_item->_file_extension);
             _new_file_item->_name = file.getFileNameWithoutExtension();
-            bool success = true;
-            if (_new_file_item->_file.exists())
+            if (!file.exists())
             {
-                if (!juce::AlertWindow::showOkCancelBox(
-                        juce::AlertWindow::WarningIcon, "FILE ALREADY EXIST!!!",
-                        _new_file_item->_name + juce::String(" already exist!") +
-                            juce::String("\nWould you like to replace it?"),
-                        "REPLACE IT", "KEEP IT", FILEMANAGER_PTR.get()))
-                {
-                    success = false;
-                    SHOW_CANCEL_NOTIFICATION();
-                    SESSION_ERROR_LOG("FILE ALREADY EXIST -> replace false " + text_);
-                }
-                else
-                    SESSION_ERROR_LOG("FILE ALREADY EXIST -> replace true " + text_);
+                save_new_file();
+                return;
             }
 
-            if (success)
-            {
-                if (_new_file_item->save(false, false))
-                {
-                    SHOW_CUSTOM_NOTIFICATION("FILE SAVED", 1);
-
-                    bool assign_additional_info = juce::AlertWindow::showOkCancelBox(
-                        juce::AlertWindow::QuestionIcon, "WOULD YOU LIKE TO SET ADDITIONAL INFO?",
-                        "Identify your projects and files with comments and audio samples.",
-                        "SET INFO", "NOT NOW", FILEMANAGER_PTR.get());
-                    if (assign_additional_info)
-                    {
-                        SESSION_ERROR_LOG("ADDITIONAL INFO  true " + text_);
-                        _new_file_item->setSelected(true, true);
-                        if (FILEMANAGER_PTR)
-                            FILEMANAGER_PTR->force_info_focus = 5;
-                    }
+            show_question(
+                FILEMANAGER_PTR.get(), juce::AlertWindow::WarningIcon, "FILE ALREADY EXIST!!!",
+                _new_file_item->_name + juce::String(" already exist!") +
+                    juce::String("\nWould you like to replace it?"),
+                "REPLACE IT", "KEEP IT", [this, item = _new_file_item](bool replace) {
+                    if (!item)
+                        return;
+                    SESSION_ERROR_LOG("FILE ALREADY EXIST -> replace " +
+                                      juce::String((int)replace) + " " + _new_file_item->_name);
+                    if (replace)
+                        save_new_file();
                     else
                     {
-                        SESSION_ERROR_LOG("ADDITIONAL INFO  false " + text_);
-
-                        if (FILEMANAGER_PTR)
-                            FILEMANAGER_PTR->trigger_close();
-
-                        return;
+                        SHOW_CANCEL_NOTIFICATION();
+                        drop_new_file();
                     }
-                }
-                else
-                {
-                    success = false;
-                    SHOW_ERROR_NOTIFICATION();
-                }
-            }
+                });
+        }
 
-            if (!success)
+        void save_new_file()
+        {
+            if (!_new_file_item->write(false))
             {
-                _new_file_item->setSelected(false, false);
-
-                FILEMANAGER_PTR->should_refresh_all = true;
+                SHOW_ERROR_NOTIFICATION();
+                drop_new_file();
+                return;
             }
+
+            SHOW_CUSTOM_NOTIFICATION("FILE SAVED", 1);
+            show_question(FILEMANAGER_PTR.get(), juce::AlertWindow::QuestionIcon,
+                          "WOULD YOU LIKE TO SET ADDITIONAL INFO?",
+                          "Identify your projects and files with comments and audio samples.",
+                          "SET INFO", "NOT NOW", [this, item = _new_file_item](bool set_info) {
+                              if (!item)
+                                  return;
+                              SESSION_ERROR_LOG("ADDITIONAL INFO " + juce::String((int)set_info) +
+                                                " " + _new_file_item->_name);
+                              if (set_info)
+                              {
+                                  _new_file_item->setSelected(true, true);
+                                  FILEMANAGER_PTR->force_info_focus = 5;
+                              }
+                              else
+                                  FILEMANAGER_PTR->trigger_close();
+                          });
+        }
+
+        void drop_new_file()
+        {
+            _new_file_item->setSelected(false, false);
+            FILEMANAGER_PTR->should_refresh_all = true;
         }
 
       public:
@@ -501,11 +497,10 @@ struct PresetItem : public juce::TreeViewItem,
                 ident = "New Snapshot";
             }
 
-            _new_file_item =
-                std::make_unique<PresetItem>(_app_instance_store, ident, PresetItem::IS_FILE);
+            _new_file_item = new PresetItem(_app_instance_store, ident, PresetItem::IS_FILE);
             _new_file_item->set_input_listener(this);
             _new_file_item->set_writeprotect(false);
-            _parent_item->addSubItem(_new_file_item.get());
+            _parent_item->addSubItem(_new_file_item);
         }
 
       private:
@@ -756,6 +751,7 @@ struct PresetItem : public juce::TreeViewItem,
     juce::URL _file_url;
 
     UiFileViewListener *_input_listener;
+    juce::OwnedArray<UiFileViewListener> _name_requests;
 
   public:
     AppInstanceStore *_app_instance_store;
@@ -904,13 +900,13 @@ struct PresetItem : public juce::TreeViewItem,
         case IS_CREATE_FOLDER:
             if (AUDIO_PLAYER_PTR)
                 AUDIO_PLAYER_PTR->stop();
-            new FolderCreator_Policy(this);
+            _name_requests.add(new FolderCreator_Policy(this));
             break;
 
         case IS_CREATE_PROJECT:
             if (AUDIO_PLAYER_PTR)
                 AUDIO_PLAYER_PTR->stop();
-            new FileCreator_Policy(this);
+            _name_requests.add(new FileCreator_Policy(this));
             break;
 
         case IS_DOWNLOAD:
@@ -1145,26 +1141,28 @@ struct PresetItem : public juce::TreeViewItem,
         if (AUDIO_PLAYER_PTR)
             AUDIO_PLAYER_PTR->stop();
 
-        bool remove_it =
-            juce::AlertWindow::showOkCancelBox(juce::AlertWindow::QuestionIcon, "REMOVE AUDIO?",
-                                               "This will remove and delete the assigned audio.",
-                                               "REMOVE", "KEEP IT", FILEMANAGER_PTR.get());
-        SESSION_ERROR_LOG("REMOVE AUDIO " + juce::String(remove_it));
-        if (remove_it)
-        {
-            _has_audio = false;
+        show_question(FILEMANAGER_PTR.get(), juce::AlertWindow::QuestionIcon, "REMOVE AUDIO?",
+                      "This will remove and delete the assigned audio.", "REMOVE", "KEEP IT",
+                      [item = juce::Component::SafePointer<PresetItem>(this)](bool remove_it) {
+                          SESSION_ERROR_LOG("REMOVE AUDIO " + juce::String((int)remove_it));
+                          if (item && remove_it)
+                              item->delete_audio();
+                      });
+    }
+    void delete_audio()
+    {
+        _has_audio = false;
 
-            if (_audio_file.existsAsFile())
+        if (_audio_file.existsAsFile())
 #ifndef IS_MOBILE_APP
-                _audio_file.moveToTrash();
+            _audio_file.moveToTrash();
 #else
-                _audio_file.deleteFile();
+            _audio_file.deleteFile();
 #endif
-            _audio_file = juce::File("");
-            _audio_url = juce::URL("");
-            _audio_data = nullptr;
-            _audio_data_size = 0;
-        }
+        _audio_file = juce::File("");
+        _audio_url = juce::URL("");
+        _audio_data = nullptr;
+        _audio_data_size = 0;
 
         refresh_get_view();
     }
@@ -1394,54 +1392,36 @@ struct PresetItem : public juce::TreeViewItem,
         return success;
     }
 
-    bool write_xmlfile_to_file(bool ask_to_replace_)
+    bool write_xmlfile_to_file()
     {
         bool success = false;
-        bool do_it = true;
-
-        if (ask_to_replace_ && _app_instance_store->would_replace_another_file(_file))
+        if (_file_extension == APPDEFF::project_file_extension)
         {
-            do_it = juce::AlertWindow::showOkCancelBox(
-                juce::AlertWindow::WarningIcon, "OVERWRITE EXISTING FILE???",
-                _file.getFileNameWithoutExtension() + juce::String(" already exist.") +
-                    juce::String("\nWould you like to replace it?"),
-                "REPLACE", "KEEP IT", FILEMANAGER_PTR.get());
-            SESSION_ERROR_LOG(juce::String("OVERWRITE EXISTING FILE -> ") +
-                              (do_it ? "true " : "false ") + _file.getFileNameWithoutExtension());
+            success = _app_instance_store->save_project(_file) == "";
+            if (success)
+            {
+                _app_instance_store->last_loaded_project = _file;
+                _app_instance_store->update_loaded_project_cache();
+            }
+        }
+        else if (_file_extension == APPDEFF::chordset_file_extension)
+        {
+            success = _app_instance_store->save_chordset(_file) == "";
+        }
+        else if (_file_extension == APPDEFF::colortheme_file_extension)
+        {
+            success = _app_instance_store->save_colour_theme(_file) == "";
+        }
+        else if (_file_extension == APPDEFF::snapshot_file_extension)
+        {
+            success = _app_instance_store->save_snapshot(_file) == "";
+        }
+        else if (_file_extension == APPDEFF::mapping_file_extension)
+        {
+            success = _app_instance_store->save_midi_map(_file) == "";
         }
 
-        if (do_it)
-        {
-            if (_file_extension == APPDEFF::project_file_extension)
-            {
-                success = _app_instance_store->save_project(_file) == "";
-                if (success)
-                {
-                    _app_instance_store->last_loaded_project = _file;
-                    _app_instance_store->update_loaded_project_cache();
-                }
-            }
-            else if (_file_extension == APPDEFF::chordset_file_extension)
-            {
-                success = _app_instance_store->save_chordset(_file) == "";
-            }
-            else if (_file_extension == APPDEFF::colortheme_file_extension)
-            {
-                success = _app_instance_store->save_colour_theme(_file) == "";
-            }
-            else if (_file_extension == APPDEFF::snapshot_file_extension)
-            {
-                success = _app_instance_store->save_snapshot(_file) == "";
-            }
-            else if (_file_extension == APPDEFF::mapping_file_extension)
-            {
-                success = _app_instance_store->save_midi_map(_file) == "";
-            }
-
-            SHOW_NOTIFICATION(success);
-        }
-        else
-            SHOW_CANCEL_NOTIFICATION();
+        SHOW_NOTIFICATION(success);
 
         return success;
     }
@@ -1665,36 +1645,55 @@ struct PresetItem : public juce::TreeViewItem,
         }
     }
 
-    bool save(bool auto_close_ = true, bool ask_to_replace_ = true)
+    void save()
     {
         if (AUDIO_PLAYER_PTR)
             AUDIO_PLAYER_PTR->stop();
 
-        juce::String tmp_file_info;
-        bool success = false;
-        switch (_type)
+        if (_type != IS_FILE)
+            return;
+
+        if (!_app_instance_store->would_replace_another_file(_file))
         {
-        case IS_FILE:
-            get_file_info(tmp_file_info);
-            success = write_xmlfile_to_file(ask_to_replace_);
-            write_file_info(tmp_file_info);
-            if (success && FILEMANAGER_PTR->_was_a_reader_request && auto_close_)
+            write(true);
+            return;
+        }
+
+        show_question(
+            FILEMANAGER_PTR.get(), juce::AlertWindow::WarningIcon, "OVERWRITE EXISTING FILE???",
+            _file.getFileNameWithoutExtension() + juce::String(" already exist.") +
+                juce::String("\nWould you like to replace it?"),
+            "REPLACE", "KEEP IT",
+            [item = juce::Component::SafePointer<PresetItem>(this)](bool replace) {
+                if (!item)
+                    return;
+                SESSION_ERROR_LOG("OVERWRITE EXISTING FILE -> " + juce::String((int)replace) + " " +
+                                  item->_file.getFileNameWithoutExtension());
+                if (replace)
+                    item->write(true);
+                else
+                    item->SHOW_CANCEL_NOTIFICATION();
+            });
+    }
+
+    // auto close deletes this
+    bool write(bool auto_close_)
+    {
+        juce::String file_info;
+        get_file_info(file_info);
+        const bool success = write_xmlfile_to_file();
+        write_file_info(file_info);
+        if (success && auto_close_)
+        {
+            if (FILEMANAGER_PTR->_was_a_reader_request)
             {
                 // CLOSE THE WRITE AND OPEN THE READER
                 UiEditorFileManager *reader = new UiEditorFileManager(
                     _app_instance_store, READ_MODE, FILEMANAGER_PTR->_view_type);
                 FILEMANAGER_PTR = std::unique_ptr<UiEditorFileManager>(reader);
             }
-            else if (success && auto_close_)
-            {
-                // AUTO CLOSE
-                if (FILEMANAGER_PTR)
-                    FILEMANAGER_PTR = nullptr;
-            }
-            break;
-
-        default:
-            break;
+            else
+                FILEMANAGER_PTR = nullptr;
         }
 
         return success;
@@ -1708,11 +1707,11 @@ struct PresetItem : public juce::TreeViewItem,
         switch (_type)
         {
         case IS_DIR:
-            new FileAndFolderRenamer_Policy(_app_instance_store, this);
+            _name_requests.add(new FileAndFolderRenamer_Policy(_app_instance_store, this));
             break;
 
         case IS_FILE:
-            new FileAndFolderRenamer_Policy(_app_instance_store, this);
+            _name_requests.add(new FileAndFolderRenamer_Policy(_app_instance_store, this));
             break;
 
         default:
@@ -1725,92 +1724,71 @@ struct PresetItem : public juce::TreeViewItem,
         if (AUDIO_PLAYER_PTR)
             AUDIO_PLAYER_PTR->stop();
 
-        juce::Array<juce::File> files;
+        juce::String title;
+        juce::String message;
         switch (_type)
         {
         case IS_DIR:
-            _file.findChildFiles(
-                files, juce::File::findFilesAndDirectories | juce::File::ignoreHiddenFiles, true);
-            if (juce::AlertWindow::showOkCancelBox(
-                    juce::AlertWindow::WarningIcon, "DELETE A WHOLE FOLDER???",
-                    _file.getFileNameWithoutExtension() + juce::String(" contains ") +
-                        juce::String(files.size()) +
-                        " files and folders.\nAll files and folders will be deleted too!",
-                    "DELETE", "KEEP IT", FILEMANAGER_PTR.get()))
-            {
-                SESSION_ERROR_LOG("DELETE FOLDER -> true " + _file.getFileNameWithoutExtension());
-                if (
-#ifndef IS_MOBILE_APP
-                    _file.moveToTrash()
-#else
-                    _file.deleteRecursively()
-#endif
-                    && this->getParentItem())
-                {
-                    this->getParentItem()->removeSubItem(this->getIndexInParent(), true);
-                    SHOW_CUSTOM_NOTIFICATION("REMOVED", 1);
-                    SESSION_ERROR_LOG("DELETE FOLDER -> success " +
-                                      _file.getFileNameWithoutExtension());
-                }
-                else
-                {
-                    SHOW_ERROR_NOTIFICATION();
-                    GLOBAL_ERROR_LOG("DELETE FOLDER -> error " +
-                                     _file.getFileNameWithoutExtension());
-                }
-            }
-            else
-            {
-                SHOW_CANCEL_NOTIFICATION();
-                SESSION_ERROR_LOG("DELETE FOLDER -> false " + _file.getFileNameWithoutExtension());
-            }
-
-            break;
+        {
+            const int files =
+                _file
+                    .findChildFiles(
+                        juce::File::findFilesAndDirectories | juce::File::ignoreHiddenFiles, true)
+                    .size();
+            title = "DELETE A WHOLE FOLDER???";
+            message = _file.getFileNameWithoutExtension() + " contains " + juce::String(files) +
+                      " files and folders.\nAll files and folders will be deleted too!";
+        }
+        break;
 
         case IS_FILE:
-            if (juce::AlertWindow::showOkCancelBox(juce::AlertWindow::WarningIcon, "DELETE FILE???",
-                                                   juce::String("Delete file: ") +
-                                                       _file.getFileNameWithoutExtension() +
-                                                       juce::String(" ?"),
-                                                   "DELETE", "KEEP IT", FILEMANAGER_PTR.get()))
-            {
-                SESSION_ERROR_LOG("DELETE FILE -> true " + _file.getFileNameWithoutExtension());
-                if (
-#ifndef IS_MOBILE_APP
-                    _file.moveToTrash()
-#else
-                    _file.deleteRecursively()
-#endif
-                    && this->getParentItem())
-                {
-                    if (_audio_file.existsAsFile())
-#ifndef IS_MOBILE_APP
-                        _audio_file.moveToTrash();
-#else
-                        _audio_file.deleteFile();
-#endif
-                    this->getParentItem()->removeSubItem(this->getIndexInParent(), true);
-                    SHOW_CUSTOM_NOTIFICATION("REMOVED", 1);
-                    SESSION_ERROR_LOG("DELETE FILE -> success " +
-                                      _file.getFileNameWithoutExtension());
-                }
-                else
-                {
-                    SHOW_ERROR_NOTIFICATION();
-                    GLOBAL_ERROR_LOG("DELETE FILE -> error " + _file.getFileNameWithoutExtension());
-                }
-            }
-            else
-            {
-                SHOW_CANCEL_NOTIFICATION();
-                SESSION_ERROR_LOG("DELETE FALSE -> false " + _file.getFileNameWithoutExtension());
-            }
-
+            title = "DELETE FILE???";
+            message = "Delete file: " + _file.getFileNameWithoutExtension() + " ?";
             break;
 
         default:
-            break;
+            return;
         }
+
+        show_question(FILEMANAGER_PTR.get(), juce::AlertWindow::WarningIcon, title, message,
+                      "DELETE", "KEEP IT",
+                      [item = juce::Component::SafePointer<PresetItem>(this)](bool delete_it) {
+                          if (!item)
+                              return;
+                          SESSION_ERROR_LOG("DELETE -> " + juce::String((int)delete_it) + " " +
+                                            item->_file.getFileNameWithoutExtension());
+                          if (delete_it)
+                              item->delete_from_disk();
+                          else
+                              item->SHOW_CANCEL_NOTIFICATION();
+                      });
+    }
+
+    void delete_from_disk()
+    {
+#ifndef IS_MOBILE_APP
+        const bool deleted = _file.moveToTrash();
+#else
+        const bool deleted = _file.deleteRecursively();
+#endif
+        if (!deleted || !getParentItem())
+        {
+            SHOW_ERROR_NOTIFICATION();
+            GLOBAL_ERROR_LOG("DELETE -> error " + _file.getFileNameWithoutExtension());
+            return;
+        }
+
+        if (_audio_file.existsAsFile())
+#ifndef IS_MOBILE_APP
+            _audio_file.moveToTrash();
+#else
+            _audio_file.deleteFile();
+#endif
+        SHOW_CUSTOM_NOTIFICATION("REMOVED", 1);
+        SESSION_ERROR_LOG("DELETE -> success " + _file.getFileNameWithoutExtension());
+
+        // deletes this
+        getParentItem()->removeSubItem(getIndexInParent(), true);
     }
 
     // CTOR
@@ -1842,6 +1820,7 @@ struct PresetItem : public juce::TreeViewItem,
         if (_tmp_view)
         {
             _tmp_view->_owner = nullptr;
+            _tmp_view->_listener = nullptr;
             _tmp_view = nullptr;
         }
     }
@@ -2214,7 +2193,8 @@ void UiEditorFileManager::reset_tree_view()
 
     store_tree_view();
 
-    // treeView->deleteRootItem();
+    // a running download may still use the old rows
+    _old_trees.emplace_back(treeView->getRootItem());
     build_init_tree_view();
 
     should_refresh_all = false;
@@ -3019,16 +2999,21 @@ UiEditorFileManager::UiEditorFileManager(AppInstanceStore *const app_instance_st
     if (_view_type == VIEW_TYPE::PROJECTS)
         if (_app_instance_store->is_project_changed() && !_is_in_write_mode)
         {
-            int feedback = juce::AlertWindow::showOkCancelBox(
-                juce::AlertWindow::QuestionIcon, "SAVE CURRENT PROJECT FIRST?",
+            show_question(
+                this, juce::AlertWindow::QuestionIcon, "SAVE CURRENT PROJECT FIRST?",
                 "Would you like to save: " +
                     _app_instance_store->last_loaded_project.getFileNameWithoutExtension() +
                     juce::String(" ?"),
-                "SAVE IT, OPEN WRITER", "NO, OPEN READER", FILEMANAGER_PTR.get());
-            if (feedback == 1)
-                _is_in_write_mode = true;
-            if (feedback == 0)
-                ;
+                "SAVE IT, OPEN WRITER", "NO, OPEN READER",
+                [store = _app_instance_store, view_type = _view_type](bool save_first) {
+                    if (!save_first)
+                        return;
+                    auto &file_manager = store->editor_config.file_manager;
+                    file_manager = nullptr;
+                    file_manager =
+                        std::make_unique<UiEditorFileManager>(store, WRITE_MORE, view_type);
+                    file_manager->_was_a_reader_request = true;
+                });
         }
 
     // RW SETUP
@@ -3232,6 +3217,28 @@ void UiEditorFileManager::resized()
     juce::ResizableWindow::resized();
 }
 
+void UiEditorFileManager::assign_audio(PresetItem &item_, const juce::File &file_)
+{
+    if (!AUDIO_PLAYER_PTR)
+    {
+        show_message(this, juce::AlertWindow::WarningIcon, "PLAYBACK ERROR",
+                     "Audio Player not ready.", "OK");
+        GLOBAL_ERROR_LOG("PLAYBACK ERROR - PLAYER NOT BOOTED");
+    }
+    else if (AUDIO_PLAYER_PTR->has_supported_audio_extension(file_) &&
+             AUDIO_PLAYER_PTR->loadFileIntoTransport(file_))
+        item_.assign_new_audio(file_);
+    else
+    {
+        show_message(this, juce::AlertWindow::WarningIcon, "ERROR: UNSUPPORTED AUDIO FORMAT",
+                     file_.getFileExtension() +
+                         " file format is not supported.\nSupported audio formats are: " +
+                         AUDIO_PLAYER_PTR->get_supported_audio_formats(),
+                     "DAMN");
+        GLOBAL_ERROR_LOG("AUDIO FORMAT ERROR");
+    }
+}
+
 void UiEditorFileManager::buttonClicked(juce::Button *buttonThatWasClicked)
 {
     if (buttonThatWasClicked == open.get())
@@ -3263,11 +3270,12 @@ void UiEditorFileManager::buttonClicked(juce::Button *buttonThatWasClicked)
 
                     if (!success)
                     {
-                        juce::AlertWindow::showMessageBox(
+                        show_message(
+                            _app_instance_store->editor_config.im_exporter_editor.get(),
                             juce::AlertWindow::WarningIcon, "IMPORT ERROR!!!",
                             "Your imported data does not match to any supported B-Step data "
                             "file.\nPlease check if you have paste the whole exported data.",
-                            "DAMN", FILEMANAGER_PTR.get());
+                            "DAMN");
 
                         GLOBAL_ERROR_LOG("IMPORT ERROR");
                     }
@@ -3280,11 +3288,11 @@ void UiEditorFileManager::buttonClicked(juce::Button *buttonThatWasClicked)
                 }
                 else
                 {
-                    juce::AlertWindow::showMessageBox(
-                        juce::AlertWindow::WarningIcon, "IMPORT ERROR!!!",
-                        "Your imported data looks not good.\nPlease check "
-                        "if you have paste the whole exported data.",
-                        "DAMN", FILEMANAGER_PTR.get());
+                    show_message(_app_instance_store->editor_config.im_exporter_editor.get(),
+                                 juce::AlertWindow::WarningIcon, "IMPORT ERROR!!!",
+                                 "Your imported data looks not good.\nPlease check "
+                                 "if you have paste the whole exported data.",
+                                 "DAMN");
 
                     GLOBAL_ERROR_LOG("IMPORT ERROR - CANT PARSE PASTED XML");
                 }
@@ -3332,9 +3340,8 @@ void UiEditorFileManager::buttonClicked(juce::Button *buttonThatWasClicked)
                         SHOW_CUSTOM_NOTIFICATION("RECORDING", 2);
                     else
                     {
-                        juce::AlertWindow::showMessageBox(
-                            juce::AlertWindow::WarningIcon, "RECORDING ERROR",
-                            "Audio Recorder not ready.", "OK", FILEMANAGER_PTR.get());
+                        show_message(this, juce::AlertWindow::WarningIcon, "RECORDING ERROR",
+                                     "Audio Recorder not ready.", "OK");
                         GLOBAL_ERROR_LOG("RECORDING ERROR - CANT START RECORD");
                     }
                 }
@@ -3351,9 +3358,8 @@ void UiEditorFileManager::buttonClicked(juce::Button *buttonThatWasClicked)
         }
         else
         {
-            juce::AlertWindow::showMessageBox(juce::AlertWindow::WarningIcon, "RECORDING ERROR",
-                                              "Audio Recorder not ready.", "OK",
-                                              FILEMANAGER_PTR.get());
+            show_message(this, juce::AlertWindow::WarningIcon, "RECORDING ERROR",
+                         "Audio Recorder not ready.", "OK");
             GLOBAL_ERROR_LOG("RECORDING ERROR - RECORDER NOT READY");
         }
     }
@@ -3370,71 +3376,31 @@ void UiEditorFileManager::buttonClicked(juce::Button *buttonThatWasClicked)
         if (AUDIO_PLAYER_PTR)
             AUDIO_PLAYER_PTR->stop(true);
 
-        struct LoadPolicy
-        {
-            const juce::File project_file;
-            UiEditorFileManager *const owner;
-
-            inline void put_file_to_target(const juce::File &file_)
-            {
-                if (owner->AUDIO_PLAYER_PTR)
-                {
-                    if (owner->AUDIO_PLAYER_PTR->has_supported_audio_extension(file_) &&
-                        owner->AUDIO_PLAYER_PTR->loadFileIntoTransport(file_))
-                    {
-                        owner->get_selected_item()->assign_new_audio(file_);
-                    }
-                    else
-                    {
-                        juce::AlertWindow::showMessageBox(
-                            juce::AlertWindow::WarningIcon, "ERROR: UNSUPPORTED AUDIO FORMAT",
-                            file_.getFileExtension() +
-                                " file format is not supported.\nSupported audio formats "
-                                "are: " +
-                                owner->AUDIO_PLAYER_PTR->get_supported_audio_formats(),
-                            "DAMN", owner->FILEMANAGER_PTR.get());
-
-                        GLOBAL_ERROR_LOG("AUDIO FORMAT ERROR");
-                    }
-                }
-                else
-                {
-                    juce::AlertWindow::showMessageBox(juce::AlertWindow::WarningIcon,
-                                                      "PLAYBACK ERROR", "Audio Player not ready.",
-                                                      "OK", owner->FILEMANAGER_PTR.get());
-                    GLOBAL_ERROR_LOG("PLAYBACK ERROR - PLAYER NOT BOOTED");
-                }
-            }
-
-            AppInstanceStore *store;
-
-            LoadPolicy(UiEditorFileManager *const owner_, const juce::File &project_file_)
-                : project_file(project_file_), owner(owner_)
-            {
-            }
-        };
-        typedef FileReader<LoadPolicy> reader_t;
-
         PresetItem *item = get_selected_item();
-        if (item ? (get_selected_item()->get_type() == PresetItem::IS_FILE) : false)
+        if (item && item->get_type() == PresetItem::IS_FILE)
         {
-            const juce::File &project_file = get_selected_item()->get_file();
-
-            LoadPolicy *policy = new LoadPolicy(this, project_file);
-            policy->store = _app_instance_store;
-
-            reader_t *reader = new reader_t(policy);
-            reader->set_file(juce::File::getSpecialLocation(juce::File::userMusicDirectory));
-            reader->set_dialog_name("CHOOSE A SAMPLE AUDIO FILE");
-            reader->exec_and_set_to_selfmanagement();
+            bool native_dialog = true;
+#if JUCE_IOS || JUCE_ANDROID || JUCE_LINUX
+            native_dialog = false;
+#endif
+            _audio_chooser = std::make_unique<juce::FileChooser>(
+                "CHOOSE A SAMPLE AUDIO FILE",
+                juce::File::getSpecialLocation(juce::File::userMusicDirectory), juce::String(),
+                native_dialog);
+            _audio_chooser->launchAsync(
+                juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+                [this, target = juce::Component::SafePointer<PresetItem>(item)](
+                    const juce::FileChooser &chooser) {
+                    if (target && chooser.getResult() != juce::File())
+                        assign_audio(*target, chooser.getResult());
+                });
         }
         else
         {
-            juce::AlertWindow::showMessageBox(
-                juce::AlertWindow::WarningIcon, "ERROR",
-                "You can only assign a audio file to a B-Step project "
-                "file.\nPlease select a project file first.",
-                "OK", this);
+            show_message(this, juce::AlertWindow::WarningIcon, "ERROR",
+                         "You can only assign a audio file to a B-Step project "
+                         "file.\nPlease select a project file first.",
+                         "OK");
         }
     }
     else if (buttonThatWasClicked == rename.get())
@@ -3461,11 +3427,11 @@ void UiEditorFileManager::buttonClicked(juce::Button *buttonThatWasClicked)
     }
     else if (buttonThatWasClicked == show_audio_dyk.get())
     {
-        _app_instance_store->do_you_know.show(DoYouKnow::ASSIGN_AUDIO_FILES, true);
+        _app_instance_store->do_you_know.show(this, DoYouKnow::ASSIGN_AUDIO_FILES, true);
     }
     else if (buttonThatWasClicked == show_info_dyk.get())
     {
-        _app_instance_store->do_you_know.show(DoYouKnow::ASSIGN_FILE_INFOS, true);
+        _app_instance_store->do_you_know.show(this, DoYouKnow::ASSIGN_FILE_INFOS, true);
     }
     else if (buttonThatWasClicked == save.get())
     {

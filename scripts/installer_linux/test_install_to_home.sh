@@ -33,8 +33,8 @@ check_installed() {
 
 new_home() {
     export HOME="${WORK}/homes/$1"
-    mkdir -p "${HOME}/Documents/B-Step/projects"
-    touch "${HOME}/Documents/B-Step/projects/mine.b2proj"
+    mkdir -p "${HOME}/Documents/Surge Synth Team/B-Step/projects"
+    touch "${HOME}/Documents/Surge Synth Team/B-Step/projects/mine.b2proj"
 }
 
 echo "== install, upgrade, uninstall"
@@ -47,7 +47,7 @@ check_installed
 "${SCRIPT}" --uninstall
 left="$(find "${WORK}/homes" ! -type d ! -name mine.b2proj)"
 [[ -z ${left} ]] || fail "uninstall left ${left}"
-[[ -e "${HOME}/Documents/B-Step/projects/mine.b2proj" ]] || fail "user project was removed"
+[[ -e "${HOME}/Documents/Surge Synth Team/B-Step/projects/mine.b2proj" ]] || fail "user project was removed"
 
 echo "== an incomplete zip changes nothing"
 new_home incomplete

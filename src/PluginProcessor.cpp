@@ -1394,6 +1394,11 @@ void GstepAudioProcessor::processBlock(juce::AudioSampleBuffer &buffer_,
     }
 
     buffer_.clear();
+
+    // the standalone has its own clock and midi ports
+    if (bstepIsStandalone)
+        return;
+
     /// TODO handle incoming messages
 
     juce::AudioPlayHead::CurrentPositionInfo pos;
@@ -1457,7 +1462,7 @@ void GstepAudioProcessor::processBlock(juce::AudioSampleBuffer &buffer_,
                 _sample_playback_position += buffer_.getNumSamples();
             }
         }
-        if (!bstepIsStandalone && sensing_timer)
+        if (sensing_timer)
         {
             if (last_sensing != sensing_timer->callback_counter)
             {
@@ -1864,15 +1869,8 @@ GstepAudioProcessor::GstepAudioProcessor()
     if (!bstepIsStandalone)
     {
         _clock = std::make_unique<VSTClockProcessor>(this);
-        _active_writer = nullptr;
-        _current_vst_samples_delay = 0;
-        _current_sample_rate = 0;
-        _sample_playback_position = 0;
-        _sample_playback_length = 0;
-        _sample_started = 0;
         sensing_timer =
             juce::PluginHostType().isAbletonLive() ? (std::make_unique<SensingTimer>()) : nullptr;
-        last_sensing = 0;
     }
     BOOT(Processor);
 

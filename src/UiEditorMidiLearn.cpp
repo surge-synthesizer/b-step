@@ -23,12 +23,12 @@
 
 #include "_H_UiElements.h"
 
-#include "FileIO.h"
 #include "UiEditorFileManager.h"
 
 #include "UIHtmlView.h"
 
 #include "UiEditorMidiLearn.h"
+#include "UiMessageBox.h"
 
 /*
     addAndMakeVisible (label_target4 = new UiLabel ("1:1 - ONE controller can assigned to only ONE
@@ -211,7 +211,7 @@ UiEditorMidiLearn::UiEditorMidiLearn(AppInstanceStore *const app_instance_store_
     label_target8->setColour(juce::TextEditor::textColourId, juce::Colours::black);
     label_target8->setColour(juce::TextEditor::backgroundColourId, juce::Colour(0x00000000));
 
-    button_remove_all_mappings = std::make_unique<juce::ImageButton>(juce::String());
+    button_remove_all_mappings = std::make_unique<juce::ImageButton>("Clear MIDI mappings");
     addAndMakeVisible(*button_remove_all_mappings);
     button_remove_all_mappings->addListener(this);
     button_remove_all_mappings->setImages(
@@ -335,35 +335,16 @@ void UiEditorMidiLearn::buttonClicked(juce::Button *buttonThatWasClicked)
     }
     else if (buttonThatWasClicked == button_remove_all_mappings.get())
     {
-        class CallbackManager : public juce::ModalComponentManager::Callback
-        {
-            MIDIInToControllerMap *const _map;
-            UiEditorMidiLearn *const _editor;
-
-            void modalStateFinished(int value_) override
-            {
-                if (value_)
-                {
-                    _map->remove_all();
-                    _editor->load_assignments();
-                }
-            };
-
-          public:
-            CallbackManager(MIDIInToControllerMap *const map_, UiEditorMidiLearn *const editor_)
-                : _map(map_), _editor(editor_)
-            {
-            }
-            ~CallbackManager() { /* will be killed by the ModalComponentManager */ }
-
-            JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(CallbackManager)
-        };
-
-        CallbackManager *callback = new CallbackManager(&_app_instance_store->midi_in_map, this);
-        juce::AlertWindow::showOkCancelBox(
-            juce::AlertWindow::WarningIcon, "Clear MIDI mappings?",
+        show_question(
+            this, juce::AlertWindow::WarningIcon, "Clear MIDI mappings?",
             "This will delete all your assigned controllers! Press OK if you like to do it now!",
-            "CLEAR ALL", "KEEP IT", _app_instance_store->editor, callback);
+            "CLEAR ALL", "KEEP IT", [this](bool clear) {
+                if (clear)
+                {
+                    _app_instance_store->midi_in_map.remove_all();
+                    load_assignments();
+                }
+            });
     }
     else if (buttonThatWasClicked == button_info.get())
     {

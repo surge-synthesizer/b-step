@@ -47,7 +47,9 @@ class UIHtmlView : public UiEditor, public juce::Button::Listener, public juce::
     friend class NavItem;
     bool open_url(const juce::URL &source_, bool and_download_complete_nav_content_ = false,
                   bool show_content_ = true);
-    bool open_question_mark_content(const juce::URL &request_for_ = MANUAL_URL + "beginner/tools",
+    void download_manual(const juce::URL &request_for_, bool force_redownload_);
+    void show_no_manual_server();
+    void open_question_mark_content(const juce::URL &request_for_ = MANUAL_URL + "beginner/tools",
                                     bool force_redownload_ = false);
     void select_item_with_url(const juce::URL &url_);
     juce::CriticalSection lock;

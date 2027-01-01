@@ -266,56 +266,6 @@ class RAII_POST
 // --------------------------------------------------------------------------------------------
 // --------------------------------------------------------------------------------------------
 
-enum ALERT_TYPES
-{
-    ONE_BUTTON_BOX,
-    TWO_BUTTON_BOX,
-    TREE_BUTTON_BOX
-};
-
-struct AlertHandler
-{
-
-    ALERT_TYPES _type;
-
-    juce::AlertWindow::AlertIconType _icon;
-
-    juce::String _title;
-    juce::String _message;
-    juce::String _button_1;
-    juce::String _button_2;
-    juce::String _button_3;
-
-    operator bool() const
-    {
-        switch (_type)
-        {
-        case TWO_BUTTON_BOX:
-            return juce::AlertWindow::showOkCancelBox(_icon, _title, _message, _button_1,
-                                                      _button_2);
-        case TREE_BUTTON_BOX:
-            return juce::AlertWindow::showYesNoCancelBox(_icon, _title, _message, _button_1,
-                                                         _button_2, _button_3);
-        default:
-            juce::AlertWindow::showMessageBoxAsync(_icon, _title, _message, _button_1);
-            return true;
-        };
-    }
-
-    AlertHandler(ALERT_TYPES type_, juce::AlertWindow::AlertIconType icon_, juce::String &title_,
-                 juce::String &message_, juce::String button_1_ = "", juce::String button_2_ = "",
-                 juce::String button_3_ = "")
-        : _type(type_), _icon(icon_), _title(title_), _message(message_), _button_1(button_1_),
-          _button_2(button_2_), _button_3(button_3_)
-    {
-        GLOBAL_ERROR_LOG(String("\"") + title_ + String("::") + message_);
-        SESSION_ERROR_LOG(String("\"") + title_ + String("::") + message_);
-    }
-};
-
-#define ALERT_LOG_SHOW(message_window_type, icon, title, message, button_1, button_2, button_3)    \
-    AlertHandler(message_window_type, icon, title, message, button_1, button_2, button_3)
-
 #define ALERT_LOG(title, message)                                                                  \
     GLOBAL_ERROR_LOG(title + String("::") + message);                                              \
     SESSION_ERROR_LOG(title + String("::") + message);

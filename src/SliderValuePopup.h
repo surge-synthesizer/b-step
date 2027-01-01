@@ -33,7 +33,7 @@ class SliderValuePopup : public juce::Component
     //==============================================================================
   private:
     juce::String _text;
-    const ModelBase *const _model;
+    const juce::Component::SafePointer<ModelBase> _model;
 
   public:
     void set_text(juce::String &value_);

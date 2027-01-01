@@ -90,11 +90,15 @@ class UiEditorFileManager : public UiEditor,
 
     AudioRecorder *_audio_recorder;
 
+    std::unique_ptr<juce::FileChooser> _audio_chooser;
+    void assign_audio(PresetItem &item_, const juce::File &file_);
+
     PresetItem *get_selected_item();
     PresetItem *last_selected_item;
 
     void timerCallback() override;
 
+    std::vector<std::unique_ptr<juce::TreeViewItem>> _old_trees;
     void store_tree_view();
     void reset_tree_view();
     void build_init_tree_view();

@@ -255,7 +255,7 @@ class LabelPopupWithLivetime
 
     int _live_time;
 
-    const MONO_Controller *const _controller;
+    const juce::WeakReference<MONO_Controller> _controller;
     std::unique_ptr<SliderValuePopup> popup;
 
     bool is_top_popup;
@@ -265,7 +265,7 @@ class LabelPopupWithLivetime
   public:
     bool is_this_your_controller(const MONO_Controller *const controller_)
     {
-        return _controller == controller_;
+        return _controller.get() == controller_;
     }
 
     void count_down_livetime() { --_live_time; }
@@ -274,7 +274,7 @@ class LabelPopupWithLivetime
 
     bool is_your_time_over()
     {
-        if (_live_time <= 0)
+        if (_live_time <= 0 || !_controller)
             return true;
 
         return false;
@@ -287,8 +287,7 @@ class LabelPopupWithLivetime
         popup->set_text(string);
     }
 
-    LabelPopupWithLivetime(const MONO_Controller *const controller_,
-                           int live_time_ = 2 /* 20 * 100 */)
+    LabelPopupWithLivetime(MONO_Controller *const controller_, int live_time_ = 2 /* 20 * 100 */)
         : _live_time(live_time_), _controller(controller_),
           is_top_popup(_controller->paint_popup_above()), _init_value(_controller->get_value())
     {
@@ -387,7 +386,7 @@ inline void GstepAudioProcessorEditor::check_paint_slider_value_popup()
         // CHECK IF THE POPUP STILL IS PRESENT, ELSE MAKE A NEW
         for (int i = 0; i != controllers_that_need_a_popup.size(); ++i)
         {
-            const MONO_Controller *const constroller_need_a_popup =
+            MONO_Controller *const constroller_need_a_popup =
                 controllers_that_need_a_popup.getUnchecked(i);
             bool popup_for_controller_already_created = false;
             for (int j = 0; j != open_label_popups.size(); ++j)

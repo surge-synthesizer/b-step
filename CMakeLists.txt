@@ -144,7 +144,6 @@ set(BSTEP_SOURCES
     ${CMAKE_SOURCE_DIR}/src/CoreLaunchpad.cpp
     ${CMAKE_SOURCE_DIR}/src/CoreSequencer.cpp
     ${CMAKE_SOURCE_DIR}/src/DoYouKnow.cpp
-    ${CMAKE_SOURCE_DIR}/src/FileIO.cpp
     ${CMAKE_SOURCE_DIR}/src/MenuBarLeft.cpp
     ${CMAKE_SOURCE_DIR}/src/MenuBarRight.cpp
     ${CMAKE_SOURCE_DIR}/src/MIDIIO.cpp
@@ -184,6 +183,7 @@ set(BSTEP_SOURCES
     ${CMAKE_SOURCE_DIR}/src/UiLeftsideStartStopPause.cpp
     ${CMAKE_SOURCE_DIR}/src/UiLookAndFeel.cpp
     ${CMAKE_SOURCE_DIR}/src/UiMainWindow.cpp
+    ${CMAKE_SOURCE_DIR}/src/UiMessageBox.cpp
     ${CMAKE_SOURCE_DIR}/src/UiNotificationAnimation.cpp
     ${CMAKE_SOURCE_DIR}/src/UiQuestionIsYourFriend.cpp
     ${CMAKE_SOURCE_DIR}/src/UiSettings.cpp
@@ -223,7 +223,7 @@ target_link_libraries(B-Step PRIVATE bstep-deps)
 target_compile_definitions(B-Step PRIVATE
     JUCE_VST3_CAN_REPLACE_VST2=0
     JUCE_CHECK_MEMORY_LEAKS=0
-    JUCE_MODAL_LOOPS_PERMITTED=1
+    JUCE_MODAL_LOOPS_PERMITTED=0
     JUCE_USE_LAME_AUDIO_FORMAT=1
     JUCE_USE_MP3AUDIOFORMAT=1
     FIXMEPORT=jassertfalse

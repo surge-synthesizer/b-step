@@ -20,6 +20,7 @@
 #include "BinaryData.h"
 
 #include "UIHtmlView.h"
+#include "UiMessageBox.h"
 
 #define CHECK_THREAD_EXIT(return_value)                                                            \
     if (juce::Thread::getCurrentThread())                                                          \
@@ -566,7 +567,6 @@ bool UIHtmlView::try_open_question_mark()
     return true;
 }
 
-#include "FileIO.h"
 void UIHtmlView::handleAsyncUpdate()
 {
     open_url(load_async_url, false, true);
@@ -672,7 +672,7 @@ bool UIHtmlView::open_url(const juce::URL &source_, bool and_download_complete_n
     return return_value;
 }
 
-bool UIHtmlView::open_question_mark_content(const juce::URL &request_for_, bool force_redownload_)
+void UIHtmlView::open_question_mark_content(const juce::URL &request_for_, bool force_redownload_)
 {
     if (!get_manual_folder().exists() || force_redownload_)
     {
@@ -708,79 +708,80 @@ bool UIHtmlView::open_question_mark_content(const juce::URL &request_for_, bool 
 
         juce::String ok_answer =
             !force_redownload_ ? "YES, DOWNLOAD NOW (recommended)." : "YES, RE-DOWNLOAD NOW.";
-        if (juce::AlertWindow::showOkCancelBox(
-                juce::AlertWindow::QuestionIcon, "DOWNLOAD THE MANUAL?",
-                "Would you like to download the complete manual now? It "
-                "need less than 10 megabyte on your disk.",
-                ok_answer, "NO, NOT NOW", this))
-        {
-            if (force_redownload_)
-                get_manual_folder().deleteRecursively();
-            get_manual_folder().createDirectory();
-
-            bool is_online = false;
-            juce::URL online_test(MANUAL_URL + "is-online");
-            if (online_test.readEntireTextStream().contains("<!-- IS-ONLINE -->"))
-                is_online = true;
-
-            if (is_online)
-            {
-                clear_all_views();
-                force_redownload_ = open_url(MANUAL_URL + "update-manual", false, true);
-                treeView->getRootItem()->clearSubItems();
-                if (force_redownload_)
-                {
-                    struct UpdateThread : public AutonomThread
-                    {
-                        UIHtmlView *const _view;
-                        const juce::URL _url_to_load_after;
-                        void run()
-                        {
-                            _view->open_url(MANUAL_URL, true, false);
-                            _view->load_async_url = _url_to_load_after;
-                            _view->triggerAsyncUpdate();
-                            selfkill();
-                        }
-                        UpdateThread(UIHtmlView *view_, const juce::URL &url_to_load_after_)
-                            : AutonomThread("B-Manual-Updater"), _view(view_),
-                              _url_to_load_after(url_to_load_after_)
-                        {
-                            _view->block_views(false);
-                            view_->pending_download = this;
-                            startThread(juce::Thread::Priority::low);
-                        }
-                        ~UpdateThread()
-                        {
-                            if (!threadShouldExit())
-                                _view->pending_download = nullptr;
-                        }
-                    };
-
-                    new UpdateThread(this, request_for_);
-
-                    return true;
-                }
-            }
-            juce::AlertWindow::showMessageBox(
-                juce::AlertWindow::WarningIcon, "ERROR",
-                "Can not connect to the manual server.\nMaybe the server "
-                "is down or your internet connection is broken.",
-                "OK", this);
-
-            SESSION_ERROR_LOG("ERROR Can not connect to the manual server.");
-
-            return false;
-        }
+        show_question(this, juce::AlertWindow::QuestionIcon, "DOWNLOAD THE MANUAL?",
+                      "Would you like to download the complete manual now? It "
+                      "need less than 10 megabyte on your disk.",
+                      ok_answer, "NO, NOT NOW", [this, request_for_, force_redownload_](bool yes) {
+                          if (yes)
+                              download_manual(request_for_, force_redownload_);
+                      });
     }
     else
     {
         open_url(MANUAL_URL + "beginner/tools");
         select_item_with_url(MANUAL_URL + "beginner/tools");
-
-        return false;
     }
+}
 
-    return false;
+void UIHtmlView::download_manual(const juce::URL &request_for_, bool force_redownload_)
+{
+    if (force_redownload_)
+        get_manual_folder().deleteRecursively();
+    get_manual_folder().createDirectory();
+
+    bool is_online = false;
+    juce::URL online_test(MANUAL_URL + "is-online");
+    if (online_test.readEntireTextStream().contains("<!-- IS-ONLINE -->"))
+        is_online = true;
+
+    if (is_online)
+    {
+        clear_all_views();
+        force_redownload_ = open_url(MANUAL_URL + "update-manual", false, true);
+        treeView->getRootItem()->clearSubItems();
+        if (force_redownload_)
+        {
+            struct UpdateThread : public AutonomThread
+            {
+                UIHtmlView *const _view;
+                const juce::URL _url_to_load_after;
+                void run()
+                {
+                    _view->open_url(MANUAL_URL, true, false);
+                    _view->load_async_url = _url_to_load_after;
+                    _view->triggerAsyncUpdate();
+                    selfkill();
+                }
+                UpdateThread(UIHtmlView *view_, const juce::URL &url_to_load_after_)
+                    : AutonomThread("B-Manual-Updater"), _view(view_),
+                      _url_to_load_after(url_to_load_after_)
+                {
+                    _view->block_views(false);
+                    view_->pending_download = this;
+                    startThread(juce::Thread::Priority::low);
+                }
+                ~UpdateThread()
+                {
+                    if (!threadShouldExit())
+                        _view->pending_download = nullptr;
+                }
+            };
+
+            new UpdateThread(this, request_for_);
+
+            return;
+        }
+    }
+    show_no_manual_server();
+}
+
+void UIHtmlView::show_no_manual_server()
+{
+    show_message(this, juce::AlertWindow::WarningIcon, "ERROR",
+                 "Can not connect to the manual server.\nMaybe the server "
+                 "is down or your internet connection is broken.",
+                 "OK");
+    SESSION_ERROR_LOG("ERROR Can not connect to the manual server.");
 }
 
 enum
@@ -1239,13 +1240,7 @@ void UIHtmlView::buttonClicked(juce::Button *buttonThatWasClicked)
             }
             else
             {
-                juce::AlertWindow::showMessageBox(
-                    juce::AlertWindow::WarningIcon, "ERROR",
-                    "Can not connect to the manual server.\nMaybe the "
-                    "server is down or your internet connection is broken.",
-                    "OK", this);
-
-                SESSION_ERROR_LOG("ERROR Can not connect to the manual server.");
+                show_no_manual_server();
             }
         }
     }

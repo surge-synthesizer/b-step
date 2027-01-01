@@ -33,7 +33,8 @@ void SliderValuePopup::set_text(juce::String &text_)
 }
 
 //==============================================================================
-SliderValuePopup::SliderValuePopup(const ModelBase *const model_) : _model(model_)
+SliderValuePopup::SliderValuePopup(const ModelBase *const model_)
+    : _model(const_cast<ModelBase *>(model_))
 {
     setSize(60, 40);
 
@@ -47,13 +48,16 @@ SliderValuePopup::~SliderValuePopup() {}
 //==============================================================================
 void SliderValuePopup::paint(juce::Graphics &g)
 {
+    // its control may go first
+    if (!_model)
+        return;
+
     g.setColour(juce::Colour(0xff111111));
     g.fillRoundedRectangle(1.0f, 1.0f, static_cast<float>(getWidth() - 2),
                            static_cast<float>(getHeight() - 2), 5.000f);
 
-    if (_model)
-        if (_model->get_style())
-            g.setColour(juce::Colour(_model->get_style()->get_font_color()));
+    if (_model->get_style())
+        g.setColour(juce::Colour(_model->get_style()->get_font_color()));
 
     g.drawRoundedRectangle(1.0f, 1.0f, static_cast<float>(getWidth() - 2),
                            static_cast<float>(getHeight() - 2), 5.000f, 2.000f);

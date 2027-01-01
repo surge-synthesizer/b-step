@@ -247,7 +247,10 @@ jobs:
 
       - name: Run tests
         run: |
-          ./build/src/tests/bstep-tests_artefacts/${{ matrix.build_type }}/bstep-tests
+          # juce's windows need a display and a window manager
+          sudo apt-get update
+          sudo apt-get install -y xvfb openbox
+          xvfb-run -a sh -c "openbox & sleep 1; ./build/src/tests/bstep-tests_artefacts/${{ matrix.build_type }}/bstep-tests"
 
   build_plugin_docker:
     name: Build - Docker Ubuntu 22 ${{ matrix.arch }}

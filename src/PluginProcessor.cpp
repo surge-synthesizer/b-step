@@ -821,8 +821,11 @@ class MessageProcessor : public Ticker,
         {
             if (_app_instance_store->editor)
             {
-                _app_instance_store->do_you_know.show(DoYouKnow::NO_MAIN_OUTPORT_READY, true);
-                _app_instance_store->editor->open_settings_editor(false, true);
+                _app_instance_store->do_you_know.show(
+                    _app_instance_store->editor, DoYouKnow::NO_MAIN_OUTPORT_READY, true,
+                    [store = _app_instance_store] {
+                        store->editor->open_settings_editor(false, true);
+                    });
             }
         }
     }

@@ -55,6 +55,8 @@ enum
 };
 
 struct AppInstanceStore;
+
+void show_port_error(AppInstanceStore *app_instance_store_, const juce::String &port_name_);
 template <class port_type> class MidiIOObject
 {
     // --------------------------------------------------------------------------------------------
@@ -289,13 +291,7 @@ class MidiInputObject : public MidiIOObject<juce::MidiInput>, public juce::MidiI
                 }
                 else if (_app_instance_store->editor)
                 {
-                    juce::AlertWindow::showMessageBox(
-                        juce::AlertWindow::WarningIcon, "ERROR OPEN PORT!",
-                        juce::String("Can NOT open port: ") + _port_name +
-                            juce::String(
-                                "\nPlease make sure the port is free and NOT in use by your DAW "
-                                "or another application."),
-                        "Ok", reinterpret_cast<juce::Component *>(_app_instance_store->editor));
+                    show_port_error(_app_instance_store, _port_name);
                 }
             }
         }
@@ -416,13 +412,7 @@ class MidiOutputObject : public MidiIOObject<juce::MidiOutput>
                 }
                 else if (_app_instance_store->editor)
                 {
-                    juce::AlertWindow::showMessageBox(
-                        juce::AlertWindow::WarningIcon, "ERROR OPEN PORT!",
-                        juce::String("Can NOT open port: ") + _port_name +
-                            juce::String(
-                                "\nPlease make sure the port is free and NOT in use by your DAW "
-                                "or another application."),
-                        "Ok", reinterpret_cast<juce::Component *>(_app_instance_store->editor));
+                    show_port_error(_app_instance_store, _port_name);
                 }
             }
         }

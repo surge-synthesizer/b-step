@@ -720,7 +720,7 @@ void Pattern::import_from_1_2(const juce::XmlElement &xml)
     // Sequencer-solo-bar="-1"
 
     int old_solo_bar_id = xml.getIntAttribute("Sequencer-solo-bar", -1);
-    if (old_solo_bar_id != -1)
+    if (juce::isPositiveAndBelow(old_solo_bar_id, int(SUM_BARS)))
         bar(old_solo_bar_id).solo = true;
 }
 

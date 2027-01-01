@@ -63,6 +63,7 @@ class Launchpad : public MIDIInListener
 
   private:
     std::uint8_t _current_scroll_offset; // on which row are we?
+    std::uint8_t _held_bar_id;           // the mode can change while it is held
 
     enum CONSTS
     {

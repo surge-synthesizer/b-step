@@ -382,7 +382,7 @@ Launchpad::Launchpad(AppInstanceStore *const app_instance_store_, std::uint8_t l
 
       id(launchpad_id_),
 
-      _current_scroll_offset(0),
+      _current_scroll_offset(0), _held_bar_id(0),
 
       channel_in(id), channel_out(id), mode(id)
 {
@@ -800,21 +800,11 @@ void Launchpad::get_updates(juce::Array<juce::MidiMessage *> &messages_)
 static inline std::uint8_t get_pref_valid_autochain_bar_id(const Pattern &pattern_,
                                                            unsigned int from_bar_id_)
 {
-    // check all bars from current + 1
-    if (from_bar_id_ != 0)
-        for (std::uint8_t bar_id = from_bar_id_ - 1; bar_id >= 0; --bar_id)
-        {
-            if (Sequencer::is_valid_for_auto_chain(pattern_.bar(bar_id)))
-                return bar_id;
-        }
-
-    // check all bars from 0 to current
-    for (std::uint8_t bar_id = SUM_BARS - 1; bar_id != from_bar_id_ || bar_id > 0; --bar_id)
+    for (unsigned int distance = 1; distance < SUM_BARS; ++distance)
     {
+        const std::uint8_t bar_id = (from_bar_id_ + SUM_BARS - distance) % SUM_BARS;
         if (Sequencer::is_valid_for_auto_chain(pattern_.bar(bar_id)))
             return bar_id;
-        if (bar_id == 0)
-            return from_bar_id_;
     }
 
     return from_bar_id_;
@@ -852,8 +842,6 @@ void Launchpad::process(const juce::MidiMessage &message_)
     //
     if (message_.getChannel() != channel_in)
         return;
-
-    // TODO return if > 8 buttons or not an launchpad signal!
 
     // SWITCH for rotary control
     if (message_.isController())
@@ -932,11 +920,15 @@ void Launchpad::process(const juce::MidiMessage &message_)
     // standard button handling
     else if (message_.isNoteOnOrOff())
     {
-        std::uint8_t controller_number = message_.getControllerNumber();
+        const std::uint8_t note_number = message_.getNoteNumber();
 
         const std::uint8_t hard_button_step =
-            controller_number % 16; // button 1:1 has value 0 --- button 3:1 has 33
-        const std::uint8_t hard_button_row = (controller_number - hard_button_step) / 16;
+            note_number % 16; // button 1:1 has value 0 --- button 3:1 has 33
+        const std::uint8_t hard_button_row = (note_number - hard_button_step) / 16;
+
+        // other keyboards can share the port
+        if (hard_button_step > LAUNCHPAD_RIGHT_OPTION_COLUM)
+            return;
 
         const std::uint8_t relative_row = hard_button_row + _current_scroll_offset;
 
@@ -1068,11 +1060,14 @@ void Launchpad::process(const juce::MidiMessage &message_)
                     }
                     if (bar_button_pressed != -1)
                         _app_instance_store->pattern.bar(session_mode_bar_id) =
-                            _app_instance_store->pattern.bar(bar_button_pressed);
+                            _app_instance_store->pattern.bar(_held_bar_id);
                     else
+                    {
                         _buttons.getReference(FIXED_LAUNCHPAD_ROW_STEP_BAR_SELECT)
-                            .getReference(session_mode_bar_id)
+                            .getReference(hard_button_step)
                             .is_pressed = true;
+                        _held_bar_id = session_mode_bar_id;
+                    }
 
                     _app_instance_store->editor_config.selected_bar_id = session_mode_bar_id;
                 }
@@ -1152,7 +1147,7 @@ void Launchpad::process(const juce::MidiMessage &message_)
                 if (hard_button_step != LAUNCHPAD_RIGHT_OPTION_COLUM)
                 {
                     _buttons.getReference(FIXED_LAUNCHPAD_ROW_STEP_BAR_SELECT)
-                        .getReference(session_mode_bar_id)
+                        .getReference(hard_button_step)
                         .is_pressed = false;
                 }
             }

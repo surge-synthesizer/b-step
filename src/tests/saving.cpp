@@ -236,3 +236,18 @@ TEST_CASE("Copying a bar copies all of it", "[bars]")
         CHECK(text(source) == empty);
     }
 }
+
+TEST_CASE("A 1.2 project only solos a bar that exists", "[files]")
+{
+    Plugin plugin;
+    const int solo = GENERATE(-2, -1, 0, 15, 16, 256, 100000);
+    juce::XmlElement xml("b-step-1.2");
+    xml.setAttribute("Sequencer-solo-bar", solo);
+    REQUIRE(plugin.store().load_project(xml) == "");
+
+    INFO("solo bar " << solo);
+    for (int bar = 0; bar < SUM_BARS; ++bar)
+    {
+        CHECK(plugin.store().pattern.bar(bar).solo == (bar == solo));
+    }
+}
